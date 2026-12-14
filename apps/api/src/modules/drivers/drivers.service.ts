@@ -5,6 +5,7 @@ import mongoose from 'mongoose'
 import type { AppDeps } from '../../deps.ts'
 import { fail } from '../../lib/errors.ts'
 import { DriverProfile } from '../accounts/profiles.model.ts'
+import { Booking } from '../bookings/booking.model.ts'
 import { currentSchedule } from '../schedule/schedule.model.ts'
 import { todaLines } from '../todas/todas.service.ts'
 import { DriverStateModel, type DriverStateDoc } from './driver-state.model.ts'
@@ -20,12 +21,9 @@ export interface Fix {
 export type FixHook = (deps: AppDeps, driverId: string, fix: Fix, prev: Fix | null) => Promise<void>
 export const fixHooks: FixHook[] = []
 
-/** Ride statuses that hold a driver (they can't go offline with one). */
-export const DRIVER_ACTIVE = ['assigned', 'arrived', 'on_trip', 'awaiting_payment'] as const
-
+/** A driver holding a ride (assigned to awaiting payment) can't go offline. */
 export async function hasActiveRides(driverId: string): Promise<boolean> {
-  const id = new mongoose.Types.ObjectId(driverId)
-  return (await mongoose.connection.collection('bookings').countDocuments({ driverId: id, status: { $in: DRIVER_ACTIVE } }, { limit: 1 })) > 0
+  return !!(await Booking.exists({ driverId, status: { $in: ['assigned', 'arrived', 'on_trip', 'awaiting_payment'] } }))
 }
 
 async function profileOf(driverId: string) {

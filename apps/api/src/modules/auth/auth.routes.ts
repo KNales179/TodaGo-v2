@@ -6,7 +6,12 @@ import type { Registry } from '../../lib/rules.ts'
 import { isAdmin } from '../accounts/account.model.ts'
 import * as auth from './auth.service.ts'
 
-export function limiter(deps: AppDeps, windowMs: number, limit: number, key: (req: { ip?: string; body?: { email?: unknown } }) => string) {
+export function limiter(
+  deps: AppDeps,
+  windowMs: number,
+  limit: number,
+  key: (req: { ip?: string; body?: { email?: unknown }; headers?: Record<string, string | string[] | undefined> }) => string | Promise<string>,
+) {
   return rateLimit({
     windowMs,
     limit,

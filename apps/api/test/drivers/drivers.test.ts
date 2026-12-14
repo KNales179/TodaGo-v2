@@ -90,3 +90,19 @@ describe('driver online state', () => {
     expect(await emitAck(ps, 'driver:location', { point: CENTRE, accuracyM: 5 })).toEqual({ error: 'forbidden' })
   })
 })
+
+describe('going offline', () => {
+  it('a driver with an active ride cannot go offline', async () => {
+    const { Booking } = await import('../../src/modules/bookings/booking.model.ts')
+    const { book } = await import('../helpers/rides.ts')
+    const t = makeTestApp()
+    const d = await approvedDriver(t.deps)
+    const p = await seedAccount(t.deps, 'passenger')
+    await t.http.post('/v1/driver/online').set(d.auth).send({ online: true }).expect(200)
+    const b = (await book(t.http, p.auth)).body.booking
+    await Booking.updateOne({ _id: b.id }, { status: 'assigned', driverId: d.id })
+    const res = await t.http.post('/v1/driver/online').set(d.auth).send({ online: false })
+    expect(res.status).toBe(409)
+    expect(res.body.error).toBe('has_active_rides')
+  })
+})

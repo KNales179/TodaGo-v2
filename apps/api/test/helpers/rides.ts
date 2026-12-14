@@ -40,3 +40,25 @@ export async function goOnline(http: Http, auth: Record<string, string>, point: 
   await http.post('/v1/driver/online').set(auth).send({ online: true }).expect(200)
   await http.post('/v1/driver/location').set(auth).send({ point, accuracyM: 10 }).expect(200)
 }
+
+export const TRIP = {
+  pickup: { point: [121.6172, 13.9318] as LngLat, label: 'Lucena centre' },
+  dropoff: { point: null as unknown as LngLat, label: 'SM City Lucena' },
+}
+
+/** A server quote for `auth` (centre → SM City Lucena unless overridden). */
+export async function quote(http: Http, auth: Record<string, string>, over: Record<string, unknown> = {}) {
+  const { SM } = await import('./places.ts')
+  const res = await http
+    .post('/v1/quotes')
+    .set(auth)
+    .send({ pickup: TRIP.pickup, dropoff: { ...TRIP.dropoff, point: SM }, bookingType: 'CLASSIC', ...over })
+  if (res.status !== 201) throw new Error(`quote ${res.status} ${JSON.stringify(res.body)}`)
+  return res.body as { quoteId: string; options: { fare: { total: number } }[]; todaId: string | null; zone: string }
+}
+
+/** Quote then book; returns the booking response (check its status yourself). */
+export async function book(http: Http, auth: Record<string, string>, opts: { quote?: Record<string, unknown>; book?: Record<string, unknown> } = {}) {
+  const q = await quote(http, auth, opts.quote)
+  return http.post('/v1/bookings').set(auth).send({ quoteId: q.quoteId, optionIndex: 0, payment: 'cash', ...opts.book })
+}

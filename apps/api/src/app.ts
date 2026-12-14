@@ -7,6 +7,8 @@ import { Registry } from './lib/rules.ts'
 import { meRoutes } from './modules/accounts/me.routes.ts'
 import { reviewRoutes } from './modules/accounts/review.routes.ts'
 import { authRoutes } from './modules/auth/auth.routes.ts'
+import { adminBookingRoutes } from './modules/bookings/admin-bookings.routes.ts'
+import { bookingRoutes } from './modules/bookings/bookings.routes.ts'
 import { driverRoutes } from './modules/drivers/drivers.routes.ts'
 import { fareRoutes } from './modules/fares/fares.routes.ts'
 import { mountPacks, syncRoutes } from './modules/sync/sync.routes.ts'
@@ -35,6 +37,8 @@ function addModules(registry: Registry, deps: AppDeps): void {
   notificationRoutes(registry, deps)
   quoteRoutes(registry, deps)
   driverRoutes(registry, deps)
+  bookingRoutes(registry, deps)
+  adminBookingRoutes(registry, deps)
   syncRoutes(registry, deps)
 }
 
