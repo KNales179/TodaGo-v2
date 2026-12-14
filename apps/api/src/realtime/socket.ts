@@ -1,0 +1,44 @@
+// Live connection (spec §12): Socket.IO with the same login check as HTTP. Each socket joins its account room
+// and a room per role it holds (a president also hears driver news, a super admin admin news).
+import type { Role } from '@todago/contracts'
+import type http from 'node:http'
+import { Server } from 'socket.io'
+import type { AppDeps, Realtime } from '../deps.ts'
+import { effectiveRoles } from '../lib/auth-check.ts'
+import { ApiError } from '../lib/errors.ts'
+import { verifyAccess } from '../lib/tokens.ts'
+import { Account, assertActive, type AccountDoc } from '../modules/accounts/account.model.ts'
+
+const accountRoom = (id: string) => `account:${id}`
+const roleRoom = (role: Role) => `role:${role}`
+
+export function attachRealtime(server: http.Server, deps: AppDeps): Realtime {
+  const origins = deps.config.corsOrigins
+  const io = new Server(server, { cors: { origin: origins.length ? origins : true }, serveClient: false })
+
+  io.use(async (socket, next) => {
+    try {
+      const token = (socket.handshake.auth as { token?: unknown })?.token
+      const claims = typeof token === 'string' ? await verifyAccess(deps.config, token, deps.now()) : null
+      const account = claims ? await Account.findById(claims.sub).lean<AccountDoc>() : null
+      if (!account) return next(new Error('unauthenticated'))
+      assertActive(account, deps.now())
+      socket.data.accountId = String(account._id)
+      socket.data.roles = [...effectiveRoles(account.roles)]
+      next()
+    } catch (err) {
+      next(new Error(err instanceof ApiError ? err.code : 'unauthenticated'))
+    }
+  })
+
+  io.on('connection', (socket) => {
+    void socket.join([accountRoom(socket.data.accountId as string), ...(socket.data.roles as Role[]).map(roleRoom)])
+  })
+
+  return {
+    emitToAccount: (id, event, data) => void io.to(accountRoom(id)).emit(event, data),
+    emitToRole: (role, event, data) => void io.to(roleRoom(role)).emit(event, data),
+    disconnectAccount: (id) => void io.in(accountRoom(id)).disconnectSockets(true),
+    close: () => new Promise<void>((resolve) => void io.close(() => resolve())),
+  }
+}
