@@ -34,6 +34,5 @@ export async function acceptRide(deps: AppDeps, bookingId: string, driverId: str
     await releaseSeats(driverId, seats, b._id)
     fail(409, 'offer_gone')
   }
-  await finishTransition(deps, b, after, 'accept', { kind: 'driver', id: driverId })
-  return after
+  return finishTransition(deps, b, after, 'accept', { kind: 'driver', id: driverId })
 }

@@ -1,11 +1,12 @@
 // /v1/bookings: book, read and cancel rides (spec §13). Progress, accept and payment routes live with their modules.
-import { BookBody, CancelBody } from '@todago/contracts'
+import { BookBody, CancelBody, ProgressBody } from '@todago/contracts'
 import { z } from 'zod'
 import type { AppDeps } from '../../deps.ts'
 import { accountLimiter } from '../../lib/account-key.ts'
 import type { Registry } from '../../lib/rules.ts'
 import { bookingOut } from './booking-out.ts'
 import { activeRides, createBooking, history, viewerOf } from './bookings.service.ts'
+import './stops.ts'
 import { loadOwned, transition } from './transition.ts'
 
 const HistoryQuery = z.object({ before: z.string().optional() })
@@ -62,6 +63,18 @@ export function bookingRoutes(r: Registry, deps: AppDeps): void {
     handler: async ({ account, params, body }) => {
       const viewer = viewerOf(account!.roles)
       return { booking: await bookingOut(await transition(deps, params.id!, 'cancel', { kind: viewer, id: account!.id }, body.reason), viewer) }
+    },
+  })
+
+  // The driver's steps (core decides who may send which; a passenger gets wrong_actor).
+  r.add({
+    method: 'post',
+    path: '/v1/bookings/:id/progress',
+    rule: riders,
+    body: ProgressBody,
+    handler: async ({ account, params, body }) => {
+      const viewer = viewerOf(account!.roles)
+      return { booking: await bookingOut(await transition(deps, params.id!, body.event, { kind: viewer, id: account!.id }), viewer) }
     },
   })
 }

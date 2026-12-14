@@ -53,12 +53,11 @@ export async function transition(
     { new: true },
   ).lean<BookingDoc>()
   if (!after) fail(409, 'conflict')
-  await finishTransition(deps, before, after, event, actor, reason)
-  return after
+  return finishTransition(deps, before, after, event, actor, reason)
 }
 
-/** Everything after the status write: event log, hooks, both sides' screens, notifications. Accept and walk-ins call it too. */
-export async function finishTransition(deps: AppDeps, before: BookingDoc | null, after: BookingDoc, event: EventName, actor: ActorRef, reason?: string): Promise<void> {
+/** Everything after the status write: event log, hooks, both sides' screens, notifications. Accept and walk-ins call it too. Returns the ride as the hooks left it. */
+export async function finishTransition(deps: AppDeps, before: BookingDoc | null, after: BookingDoc, event: EventName, actor: ActorRef, reason?: string): Promise<BookingDoc> {
   await BookingEvent.create({
     bookingId: after._id,
     from: before?.status ?? null,
@@ -73,6 +72,7 @@ export async function finishTransition(deps: AppDeps, before: BookingDoc | null,
   const fresh = (await Booking.findById(after._id).lean<BookingDoc>()) ?? after
   await announce(deps, fresh)
   await notifyFor(deps, fresh, event, actor, reason)
+  return fresh
 }
 
 /** Sends `ride:updated` with each side's own view. */

@@ -10,6 +10,7 @@ import { authRoutes } from './modules/auth/auth.routes.ts'
 import { adminBookingRoutes } from './modules/bookings/admin-bookings.routes.ts'
 import { bookingRoutes } from './modules/bookings/bookings.routes.ts'
 import { dispatchRoutes } from './modules/dispatch/dispatch.routes.ts'
+import { stopRoutes } from './modules/drivers/stops.routes.ts'
 import { driverRoutes } from './modules/drivers/drivers.routes.ts'
 import { fareRoutes } from './modules/fares/fares.routes.ts'
 import { mountPacks, syncRoutes } from './modules/sync/sync.routes.ts'
@@ -41,6 +42,7 @@ function addModules(registry: Registry, deps: AppDeps): void {
   bookingRoutes(registry, deps)
   adminBookingRoutes(registry, deps)
   dispatchRoutes(registry, deps)
+  stopRoutes(registry, deps)
   syncRoutes(registry, deps)
 }
 

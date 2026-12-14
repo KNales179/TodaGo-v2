@@ -132,3 +132,6 @@ export interface OfferOut {
   /** When the ride expires if nobody accepts. */
   expiresAt: string
 }
+
+export const ProgressBody = z.object({ event: z.enum(['arrive', 'board', 'drop_off', 'confirm_paid']) })
+export const StopOrderBody = z.object({ stopIds: z.array(z.string().max(40)).max(50) })
