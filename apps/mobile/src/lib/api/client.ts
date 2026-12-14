@@ -6,6 +6,7 @@ import type {
   BookingOut,
   DriverStateOut,
   EarningsOut,
+  FareVersionOut,
   FixBody,
   InviteOut,
   MeOut,
@@ -41,6 +42,7 @@ export function createApi(s: Session) {
     health: () => s.request<{ ok: boolean }>('GET', '/health', undefined, open),
     sync: () => s.request<SyncOut>('GET', '/v1/sync', undefined, open),
     todas: () => s.request<{ items: TodaOut[] }>('GET', '/v1/todas', undefined, open),
+    fares: () => s.request<FareVersionOut>('GET', '/v1/fares/current', undefined, open),
 
     // Accounts
     register: (b: RegisterBody) => s.request<{ account: AccountOut; codeSent: boolean } & MaybeDemo>('POST', '/v1/auth/register', b, open),

@@ -17,9 +17,11 @@ export interface ButtonProps {
   disabledReason?: string
   testID?: string
   className?: string
+  /** Spoken label when the visible one is a symbol. */
+  a11y?: string
 }
 
-export function Button({ label, onPress, variant = 'primary', size = 'md', loading, disabled, disabledReason, testID, className = '' }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', size = 'md', loading, disabled, disabledReason, testID, className = '', a11y }: ButtonProps) {
   const c = useColors()
   const off = disabled || loading
   return (
@@ -27,7 +29,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', loadi
       <Pressable
         testID={testID}
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={a11y ?? label}
         accessibilityHint={disabled ? disabledReason : undefined}
         accessibilityState={{ disabled: !!off, busy: !!loading }}
         disabled={off}
