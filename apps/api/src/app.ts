@@ -12,6 +12,7 @@ import { bookingRoutes } from './modules/bookings/bookings.routes.ts'
 import { dispatchRoutes } from './modules/dispatch/dispatch.routes.ts'
 import { stopRoutes } from './modules/drivers/stops.routes.ts'
 import { paymentRoutes } from './modules/payments/payments.routes.ts'
+import { walkInRoutes } from './modules/walkins/walkins.routes.ts'
 import { driverRoutes } from './modules/drivers/drivers.routes.ts'
 import { fareRoutes } from './modules/fares/fares.routes.ts'
 import { mountPacks, syncRoutes } from './modules/sync/sync.routes.ts'
@@ -45,6 +46,7 @@ function addModules(registry: Registry, deps: AppDeps): void {
   dispatchRoutes(registry, deps)
   stopRoutes(registry, deps)
   paymentRoutes(registry, deps)
+  walkInRoutes(registry, deps)
   syncRoutes(registry, deps)
 }
 

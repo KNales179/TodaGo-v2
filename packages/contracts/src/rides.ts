@@ -135,3 +135,5 @@ export interface OfferOut {
 
 export const ProgressBody = z.object({ event: z.enum(['arrive', 'board', 'drop_off', 'confirm_paid']) })
 export const StopOrderBody = z.object({ stopIds: z.array(z.string().max(40)).max(50) })
+
+export const WalkInBody = z.object({ point: LngLatSchema })
