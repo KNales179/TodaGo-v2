@@ -7,6 +7,7 @@ import { Registry } from './lib/rules.ts'
 import { meRoutes } from './modules/accounts/me.routes.ts'
 import { reviewRoutes } from './modules/accounts/review.routes.ts'
 import { authRoutes } from './modules/auth/auth.routes.ts'
+import { todaRoutes } from './modules/todas/todas.routes.ts'
 import { adminLogin, mfaRoutes } from './modules/auth/mfa.routes.ts'
 
 /** Every feature module adds its routes here. */
@@ -22,6 +23,7 @@ function addModules(registry: Registry, deps: AppDeps): void {
   mfaRoutes(registry, deps)
   meRoutes(registry, deps)
   reviewRoutes(registry, deps)
+  todaRoutes(registry, deps)
 }
 
 /** The Express app without a listening socket, so tests can mount it. `extra` adds test-only routes. */
