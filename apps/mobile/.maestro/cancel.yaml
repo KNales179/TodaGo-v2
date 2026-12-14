@@ -1,0 +1,43 @@
+appId: ph.todago.app
+name: Book, then cancel with a reason
+env:
+  EMAIL: ${PASSENGER_EMAIL}
+  PASSWORD: ${PASSENGER_PASSWORD}
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow: _login.yaml
+- extendedWaitUntil:
+    visible:
+      id: "where-to"
+    timeout: 20000
+- tapOn:
+    id: "where-to"
+- inputText: "Pacific Mall"
+- tapOn:
+    id: "result-0"
+- extendedWaitUntil:
+    visible:
+      id: "fare-total"
+    timeout: 20000
+- tapOn:
+    id: "book"
+- extendedWaitUntil:
+    visible:
+      id: "ride-cancel"
+    timeout: 15000
+- tapOn:
+    id: "ride-cancel"
+- tapOn:
+    id: "cancel-confirm"
+- extendedWaitUntil:
+    visible:
+      id: "ride-title"
+      text: "Ride cancelled"
+    timeout: 15000
+- tapOn:
+    id: "ride-again"
+- assertVisible:
+    id: "where-to"

@@ -1,0 +1,58 @@
+appId: ph.todago.app
+name: Go online, accept the offer, drive it and take the cash
+env:
+  EMAIL: ${DRIVER_EMAIL}
+  PASSWORD: ${DRIVER_PASSWORD}
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow: _login.yaml
+- extendedWaitUntil:
+    visible:
+      id: "driver-toggle"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "You're offline"
+    commands:
+      - tapOn:
+          id: "driver-toggle"
+- extendedWaitUntil:
+    visible: "You're online"
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: "offer-accept-.*"
+    timeout: 120000
+- tapOn:
+    id: "offer-accept-.*"
+- extendedWaitUntil:
+    visible:
+      id: "ride-action-arrive"
+    timeout: 15000
+- tapOn:
+    id: "ride-action-arrive"
+- extendedWaitUntil:
+    visible:
+      id: "ride-action-board"
+    timeout: 15000
+- tapOn:
+    id: "ride-action-board"
+- extendedWaitUntil:
+    visible:
+      id: "ride-action-drop_off"
+    timeout: 15000
+- tapOn:
+    id: "ride-action-drop_off"
+- extendedWaitUntil:
+    visible:
+      id: "ride-action-confirm_paid"
+    timeout: 15000
+- tapOn:
+    id: "ride-action-confirm_paid"
+- extendedWaitUntil:
+    notVisible:
+      id: "ride-action-confirm_paid"
+    timeout: 15000

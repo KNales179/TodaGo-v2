@@ -1,0 +1,29 @@
+# Shared: wait out the intro (and the first-open map download), then log in with ${EMAIL} / ${PASSWORD}.
+appId: ph.todago.app
+---
+- extendedWaitUntil:
+    visible:
+      id: "go-login|pack-download"
+    timeout: 90000
+- runFlow:
+    when:
+      visible:
+        id: "pack-download"
+    commands:
+      - tapOn:
+          id: "pack-download"
+      - extendedWaitUntil:
+          visible:
+            id: "go-login"
+          timeout: 120000
+- tapOn:
+    id: "go-login"
+- tapOn:
+    id: "login-email"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "login-password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: "login-submit"

@@ -1,0 +1,56 @@
+appId: ph.todago.app
+name: Book a ride, follow it, and rate the driver
+env:
+  EMAIL: ${PASSENGER_EMAIL}
+  PASSWORD: ${PASSENGER_PASSWORD}
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow: _login.yaml
+- extendedWaitUntil:
+    visible:
+      id: "where-to"
+    timeout: 20000
+- tapOn:
+    id: "where-to"
+- inputText: "Pacific Mall"
+- tapOn:
+    id: "result-0"
+- extendedWaitUntil:
+    visible:
+      id: "fare-total"
+    timeout: 20000
+- tapOn:
+    id: "seg-CLASSIC"
+- tapOn:
+    id: "seg-cash"
+- tapOn:
+    id: "book"
+- extendedWaitUntil:
+    visible:
+      id: "ride-title"
+      text: "Finding a driver"
+    timeout: 15000
+# The driver flow takes it from here, on the other emulator.
+- extendedWaitUntil:
+    visible:
+      id: "ride-title"
+      text: "Driver is on the way"
+    timeout: 120000
+- extendedWaitUntil:
+    visible:
+      id: "ride-title"
+      text: "On the way"
+    timeout: 120000
+- extendedWaitUntil:
+    visible:
+      id: "ride-title"
+      text: "You have arrived"
+    timeout: 180000
+- tapOn:
+    id: "star-5"
+- tapOn:
+    id: "rate-send"
+- assertVisible: "Thanks for rating!"

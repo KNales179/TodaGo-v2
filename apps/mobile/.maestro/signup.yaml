@@ -1,0 +1,54 @@
+appId: ph.todago.app
+name: Sign up as a passenger and verify the email
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "go-register|pack-download"
+    timeout: 90000
+- runFlow:
+    when:
+      visible:
+        id: "pack-download"
+    commands:
+      - tapOn:
+          id: "pack-download"
+      - extendedWaitUntil:
+          visible:
+            id: "go-register"
+          timeout: 120000
+- tapOn:
+    id: "go-register"
+- tapOn:
+    id: "reg-name"
+- inputText: "Ana Dela Cruz"
+- tapOn:
+    id: "reg-email"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "reg-phone"
+- inputText: "09171234567"
+- tapOn:
+    id: "reg-password"
+- inputText: "demo12345"
+- hideKeyboard
+- tapOn:
+    id: "reg-submit"
+# Demo mode shows the code on screen: "Demo code: 123456".
+- extendedWaitUntil:
+    visible:
+      text: "Demo code: .*"
+    timeout: 15000
+- copyTextFrom:
+    text: "Demo code: .*"
+- tapOn:
+    id: "verify-code"
+- inputText: ${maestro.copiedText.replace(/\D/g, '')}
+- hideKeyboard
+- tapOn:
+    id: "verify-submit"
+- extendedWaitUntil:
+    visible:
+      id: "where-to"
+    timeout: 20000
