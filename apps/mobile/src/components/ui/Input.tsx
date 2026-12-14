@@ -8,7 +8,7 @@ export interface InputProps extends TextInputProps {
   hint?: string
 }
 
-export function Input({ label, error, hint, ...rest }: InputProps) {
+export function Input({ label, error, hint, className = '', ...rest }: InputProps & { className?: string }) {
   const c = useColors()
   return (
     <View className="gap-1">
@@ -18,8 +18,8 @@ export function Input({ label, error, hint, ...rest }: InputProps) {
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={c.muted}
-        className={`min-h-[48px] rounded-xl border bg-bg px-4 font-body text-body text-ink ${error ? 'border-error' : 'border-line'}`}
         {...rest}
+        className={`min-h-[48px] rounded-xl border bg-bg px-4 font-body text-body text-ink ${error ? 'border-error' : 'border-line'} ${className}`}
       />
       {error ? (
         <Txt size="caption" tone="error">
