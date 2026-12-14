@@ -1,1 +1,11 @@
 .superpowers/
+node_modules/
+dist/
+
+.expo/
+*.log
+.env*
+!.env.example
+android/
+ios/
+*.tsbuildinfo
