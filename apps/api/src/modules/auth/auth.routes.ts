@@ -1,6 +1,6 @@
 // /v1/auth: every route is public; the rate limits guard login and code sending (spec §12).
 import { CodeBody, EmailBody, LoginBody, RefreshBody, RegisterBody, ResetBody } from '@todago/contracts'
-import { rateLimit } from 'express-rate-limit'
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit'
 import type { AppDeps } from '../../deps.ts'
 import type { Registry } from '../../lib/rules.ts'
 import { isAdmin } from '../accounts/account.model.ts'
@@ -12,18 +12,22 @@ export function limiter(deps: AppDeps, windowMs: number, limit: number, key: (re
     limit,
     skip: () => !deps.config.rateLimit,
     keyGenerator: key,
-    validate: false,
+    // Keys are built with clientKey (IPv6 grouped by /56), so the library's IPv6 key warning doesn't apply.
+    validate: { keyGeneratorIpFallback: false },
     handler: (_req, res) => {
       res.status(429).json({ error: 'too_many_requests' })
     },
   })
 }
 
+/** The client's IP as a rate-limit key: IPv6 grouped by /56, since one phone can hold a whole block. */
+export const clientKey = (ip: string | undefined) => ipKeyGenerator(ip ?? '')
+
 const emailOf = (body: { email?: unknown } | undefined) => String(body?.email ?? '').trim().toLowerCase()
 
 export function authRoutes(r: Registry, deps: AppDeps, onAdminLogin: (account: Parameters<typeof auth.issueTokens>[1]) => Promise<unknown>): void {
-  const loginLimit = limiter(deps, 15 * 60_000, 10, (req) => `${req.ip}|${emailOf(req.body)}`)
-  const codeLimit = limiter(deps, 60 * 60_000, 20, (req) => `${req.ip}`)
+  const loginLimit = limiter(deps, 15 * 60_000, 10, (req) => `${clientKey(req.ip)}|${emailOf(req.body)}`)
+  const codeLimit = limiter(deps, 60 * 60_000, 20, (req) => clientKey(req.ip))
 
   r.add({ method: 'post', path: '/v1/auth/register', rule: 'public', status: 201, body: RegisterBody, before: [codeLimit], handler: ({ body }) => auth.register(deps, body) })
 

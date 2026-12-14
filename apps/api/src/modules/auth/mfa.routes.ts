@@ -8,7 +8,8 @@ import { signMfa, verifyMfa } from '../../lib/tokens.ts'
 import { newTotpSecret, otpauthUrl, verifyTotp } from '../../lib/totp.ts'
 import { Account, assertActive, isAdmin, type AccountDoc } from '../accounts/account.model.ts'
 import { createAdminAccount } from '../accounts/admins.service.ts'
-import { limiter } from './auth.routes.ts'
+import { audit } from '../../lib/audit.ts'
+import { clientKey, limiter } from './auth.routes.ts'
 import { issueTokens } from './auth.service.ts'
 
 /** The answer to a correct admin password: never tokens yet, only the second step. */
@@ -26,7 +27,7 @@ const NewAdminBody = z.object({ email: EmailSchema, password: PasswordSchema, na
 
 export function mfaRoutes(r: Registry, deps: AppDeps): void {
   // Six digits are guessable without a limit: 10 tries per 15 minutes per IP, like login.
-  const mfaLimit = limiter(deps, 15 * 60_000, 10, (req) => `${req.ip}|mfa`)
+  const mfaLimit = limiter(deps, 15 * 60_000, 10, (req) => `${clientKey(req.ip)}|mfa`)
   r.add({
     method: 'post',
     path: '/v1/auth/mfa',
@@ -54,6 +55,10 @@ export function mfaRoutes(r: Registry, deps: AppDeps): void {
     rule: ['superAdmin'],
     status: 201,
     body: NewAdminBody,
-    handler: async ({ body }) => ({ account: await createAdminAccount(body.email, body.password, 'admin', body.name) }),
+    handler: async ({ account, body }) => {
+      const made = await createAdminAccount(body.email, body.password, 'admin', body.name)
+      await audit(deps.now(), account!.id, 'admin.created', 'account', made.id, { email: made.email })
+      return { account: made }
+    },
   })
 }

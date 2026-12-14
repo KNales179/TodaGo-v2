@@ -31,24 +31,27 @@ export async function sendCode(deps: AppDeps, account: { _id: Types.ObjectId; em
     { hash: hashEmailCode(deps.config, purpose, String(account._id), code), tries: 0, sentAt: now, expiresAt: new Date(now.getTime() + CODE_LIFE_MS) },
     { upsert: true },
   )
-  await deps.mailer.send(account.email, SUBJECT[purpose], BODY[purpose](code))
+  try {
+    await deps.mailer.send(account.email, SUBJECT[purpose], BODY[purpose](code))
+  } catch (err) {
+    // An unsent code must not start the resend cooldown.
+    await OneTimeCode.deleteOne({ accountId: account._id, purpose })
+    throw err
+  }
   return code
 }
 
-/** Accepts the code once (it is deleted), or fails with bad_code, code_expired or too_many_tries. */
+/**
+ * Accepts the code once (it is deleted), or fails with bad_code, code_expired or too_many_tries.
+ * Each try is claimed atomically before the code is compared, so parallel guesses can't exceed MAX_TRIES.
+ * An exhausted code stays (answering too_many_tries) until a new code replaces it or it expires.
+ */
 export async function checkCode(deps: AppDeps, accountId: Types.ObjectId, purpose: CodePurpose, code: string): Promise<void> {
-  const doc = await OneTimeCode.findOne({ accountId, purpose })
-  if (!doc) fail(401, 'bad_code')
-  if (doc.tries >= MAX_TRIES) {
-    await doc.deleteOne()
-    fail(401, 'too_many_tries')
-  }
+  const doc = await OneTimeCode.findOneAndUpdate({ accountId, purpose, tries: { $lt: MAX_TRIES } }, { $inc: { tries: 1 } }, { new: true })
+  if (!doc) fail(401, (await OneTimeCode.exists({ accountId, purpose })) ? 'too_many_tries' : 'bad_code')
   if (doc.expiresAt.getTime() <= deps.now().getTime()) fail(401, 'code_expired')
-  if (doc.hash !== hashEmailCode(deps.config, purpose, String(accountId), code)) {
-    await OneTimeCode.updateOne({ _id: doc._id }, { $inc: { tries: 1 } })
-    fail(401, 'bad_code')
-  }
-  await doc.deleteOne()
+  if (doc.hash !== hashEmailCode(deps.config, purpose, String(accountId), code)) fail(401, 'bad_code')
+  await OneTimeCode.deleteOne({ _id: doc._id, hash: doc.hash })
 }
 
 /** A one-time reset token (15 minutes), stored hashed, given after a correct reset code. */

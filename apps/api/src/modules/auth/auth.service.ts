@@ -30,8 +30,14 @@ export async function register(deps: AppDeps, body: RegisterBody) {
   } else {
     await PassengerProfile.create(profile)
   }
-  const code = await sendCode(deps, account, 'verify_email')
-  return { account: toAccountOut(account), ...(deps.config.demoMode ? { demoCode: code } : {}) }
+  // The account exists either way: if the email can't go out (outage, daily cap), say so and let resend retry.
+  try {
+    const code = await sendCode(deps, account, 'verify_email')
+    return { account: toAccountOut(account), codeSent: true, ...(deps.config.demoMode ? { demoCode: code } : {}) }
+  } catch (err) {
+    console.error('sign-up code not sent:', err)
+    return { account: toAccountOut(account), codeSent: false }
+  }
 }
 
 /** Fresh tokens; a refresh continues its family, a login starts a new one. */
@@ -62,6 +68,9 @@ export async function refresh(deps: AppDeps, token: string): Promise<TokensOut> 
   const now = deps.now()
   const doc = await RefreshToken.findOne({ hash: sha256(token) })
   if (!doc || doc.revokedAt || doc.expiresAt.getTime() <= now.getTime()) fail(401, 'refresh_invalid')
+  // A family is dead once any of its tokens is revoked, including tokens written after the revocation
+  // (the winner of a double tap may create its new token after the loser revoked the family).
+  if (await RefreshToken.exists({ familyId: doc.familyId, revokedAt: { $ne: null } })) fail(401, 'refresh_invalid')
   if (doc.usedAt) {
     await RefreshToken.updateMany({ familyId: doc.familyId }, { revokedAt: now })
     fail(401, 'refresh_reused')

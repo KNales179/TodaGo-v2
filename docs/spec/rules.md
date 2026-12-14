@@ -248,7 +248,9 @@ This is Sakto's `router.worker.ts` request logic and its `trip/plan.ts` and `tri
 - Codes come from `crypto.randomInt`, are 6 digits, and have a purpose: `verify_email` or `reset_password`.
 - Each is stored as an HMAC-SHA256 with `CODE_SECRET` over `purpose:accountId:code`. It allows 5 tries and lasts 10 minutes, and a new code replaces the old one.
 - Resending within 60 s gives `resend_too_soon` (429).
-- Wrong codes give `bad_code`. The 6th try gives `too_many_tries`, and the code is deleted.
+- Wrong codes give `bad_code`. Each try is claimed atomically before the code is compared, so parallel guesses can't exceed 5. The 6th try (and any after it) gives `too_many_tries` until a new code is sent or the old one expires.
+- If the sign-up email can't be sent, the account is still created and the answer says `codeSent: false`; the unsent code doesn't start the resend cooldown.
+- Rate-limit keys group IPv6 addresses by /56, so a phone can't dodge a limit by changing address inside its block.
 - Mail goes through Brevo when `BREVO_API_KEY` is set, otherwise it prints to the console. When `DEMO_MODE=true`, the response also carries `demoCode`, so codes show on screen.
 - Forgot password always answers 200, even for an unknown email.
 - A verified reset code returns a one-time `resetToken` (random, stored hashed, 15 minutes). `POST /v1/auth/reset-password` needs that token and the new password.

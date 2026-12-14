@@ -138,6 +138,8 @@ export function todaRoutes(r: Registry, deps: AppDeps): void {
     body: DriverRefBody,
     handler: async ({ account, params, body }) => {
       const out = await svc.invite(objectId(params.id), account!, body.driverAccountId)
+      if (account!.roles.includes('admin') || account!.roles.includes('superAdmin'))
+        await audit(deps.now(), account!.id, 'toda.invite', 'toda', out.todaId, { driverAccountId: body.driverAccountId })
       deps.realtime?.emitToAccount(body.driverAccountId, 'toda:invite', out)
       return { invite: out }
     },
