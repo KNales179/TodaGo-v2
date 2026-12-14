@@ -1,0 +1,63 @@
+// A person's own account pages, and the admin reviews of them (spec §12).
+import { z } from 'zod'
+import type { AccountOut } from './auth.ts'
+import { NameSchema, PhoneSchema } from './common.ts'
+
+export const DISCOUNT_KINDS = ['senior', 'pwd', 'student'] as const
+
+/** Only these fields can be edited by the person; anything else in the body is dropped. */
+export const PatchMeBody = z.object({
+  name: NameSchema.optional(),
+  phone: PhoneSchema.optional(),
+  emergencyContact: z.object({ name: NameSchema, phone: PhoneSchema }).nullable().optional(),
+  trikeColor: z.string().trim().min(1).max(30).optional(),
+  payout: z.object({ gcashNumber: PhoneSchema.nullable() }).optional(),
+})
+export type PatchMeBody = z.infer<typeof PatchMeBody>
+
+export const DiscountBody = z.object({ kind: z.enum(DISCOUNT_KINDS), validUntil: z.coerce.date() })
+export const DecisionBody = z.object({ decision: z.enum(['approved', 'rejected']), note: z.string().trim().max(500).optional() })
+
+export const StatusBody = z
+  .object({
+    status: z.enum(['active', 'suspended', 'banned']),
+    until: z.coerce.date().optional(),
+    reason: z.string().trim().min(3).max(500),
+  })
+  .refine((b) => b.status !== 'suspended' || b.until, { message: 'A suspension needs an end date', path: ['until'] })
+
+export interface PassengerOut {
+  name: string
+  phone: string
+  emergencyContact: { name: string; phone: string } | null
+  discount: { kind: (typeof DISCOUNT_KINDS)[number] | null; status: 'none' | 'pending' | 'approved' | 'rejected'; validUntil: string | null }
+}
+
+export interface DriverOut {
+  name: string
+  phone: string
+  licenseNo: string
+  plate: string
+  trikeColor: string
+  capacity: 4 | 6
+  todaId: string | null
+  isPresident: boolean
+  verification: { status: 'pending' | 'approved' | 'rejected'; reviewedBy: string | null; note: string | null }
+  payout: { gcashNumber: string | null }
+}
+
+export interface MeOut {
+  account: AccountOut & { displayName: string | null }
+  passenger?: PassengerOut
+  driver?: DriverOut
+}
+
+export interface AuditOut {
+  id: string
+  actorId: string
+  action: string
+  targetType: string
+  targetId: string
+  details: Record<string, unknown>
+  at: string
+}

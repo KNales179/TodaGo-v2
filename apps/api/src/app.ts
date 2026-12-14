@@ -4,6 +4,8 @@ import type { AppDeps } from './deps.ts'
 import { cors } from './lib/cors.ts'
 import { errorHandler } from './lib/errors.ts'
 import { Registry } from './lib/rules.ts'
+import { meRoutes } from './modules/accounts/me.routes.ts'
+import { reviewRoutes } from './modules/accounts/review.routes.ts'
 import { authRoutes } from './modules/auth/auth.routes.ts'
 import { adminLogin, mfaRoutes } from './modules/auth/mfa.routes.ts'
 
@@ -18,6 +20,8 @@ function addModules(registry: Registry, deps: AppDeps): void {
   })
   authRoutes(registry, deps, adminLogin(deps))
   mfaRoutes(registry, deps)
+  meRoutes(registry, deps)
+  reviewRoutes(registry, deps)
 }
 
 /** The Express app without a listening socket, so tests can mount it. `extra` adds test-only routes. */
