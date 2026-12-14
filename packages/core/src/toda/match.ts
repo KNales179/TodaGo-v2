@@ -41,6 +41,7 @@ function servedByStop(dest: LngLat, toda: TodaLine): boolean {
 
 /** Which TODA serves a trip, and how close the pickup is to its terminal (docs/spec/rules.md §3). */
 export function matchToda(pickup: LngLat, dest: LngLat, todas: TodaLine[]): TodaMatch {
+  if (![...pickup, ...dest].every(Number.isFinite)) return { todaId: null, candidateIds: [], zone: 'FAR' }
   const candidates: { id: string; terminalM: number; destLineM: number; pickupLineM: number }[] = []
 
   for (const t of todas) {
@@ -49,10 +50,10 @@ export function matchToda(pickup: LngLat, dest: LngLat, todas: TodaLine[]): Toda
     if (!lines.length) continue
 
     const pickupLineM = nearestLineM(pickup, lines)
-    if (pickupLineM > MATCH.PICKUP_ROUTE_M) continue
+    if (!(pickupLineM <= MATCH.PICKUP_ROUTE_M)) continue
 
     const destLineM = nearestLineM(dest, lines)
-    if (destLineM > MATCH.DEST_ROUTE_M && !servedByStop(dest, t)) continue
+    if (!(destLineM <= MATCH.DEST_ROUTE_M) && !servedByStop(dest, t)) continue
 
     candidates.push({ id: t.id, terminalM: distM(pickup, t.terminal), destLineM, pickupLineM })
   }

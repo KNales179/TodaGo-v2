@@ -22,7 +22,7 @@ describe('pointInBoundary', () => {
     expect(pointInBoundary(square, 3, 1)).toBe(false)
   })
 
-  const file = 'public/packs/lucena/boundary.json'
+  const file = '../../packs/lucena/boundary.json'
   test.skipIf(!existsSync(file))('Lucena: the city centre is inside, Tayabas and Sariaya are outside', () => {
     const rings = JSON.parse(readFileSync(file, 'utf8')) as Ring[]
     expect(pointInBoundary(rings, 121.6172, 13.9318)).toBe(true)
