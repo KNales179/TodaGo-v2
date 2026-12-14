@@ -7,6 +7,8 @@ import { Registry } from './lib/rules.ts'
 import { meRoutes } from './modules/accounts/me.routes.ts'
 import { reviewRoutes } from './modules/accounts/review.routes.ts'
 import { authRoutes } from './modules/auth/auth.routes.ts'
+import { fareRoutes } from './modules/fares/fares.routes.ts'
+import { mountPacks, syncRoutes } from './modules/sync/sync.routes.ts'
 import { todaRoutes } from './modules/todas/todas.routes.ts'
 import { adminLogin, mfaRoutes } from './modules/auth/mfa.routes.ts'
 
@@ -24,6 +26,8 @@ function addModules(registry: Registry, deps: AppDeps): void {
   meRoutes(registry, deps)
   reviewRoutes(registry, deps)
   todaRoutes(registry, deps)
+  fareRoutes(registry, deps)
+  syncRoutes(registry, deps)
 }
 
 /** The Express app without a listening socket, so tests can mount it. `extra` adds test-only routes. */
@@ -33,6 +37,7 @@ export function createApp(deps: AppDeps, extra?: (registry: Registry) => void): 
   app.set('trust proxy', 1) // Render sits behind one proxy; rate limits key on the real client IP.
   app.use(cors(deps.config.corsOrigins))
   app.use(express.json({ limit: '1mb' }))
+  mountPacks(app, deps)
 
   const registry = new Registry()
   addModules(registry, deps)

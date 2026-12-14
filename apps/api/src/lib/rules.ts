@@ -42,14 +42,23 @@ const validRule = (rule: unknown) => rule === 'public' || (Array.isArray(rule) &
 
 export class Registry {
   private defs: RouteDef<never>[] = []
+  private statics: string[] = []
+
+  /** A public static mount (served by express.static, not a route), listed so the rule list is complete. */
+  listStatic(path: string): void {
+    this.statics.push(path)
+  }
 
   add<B>(def: RouteDef<B>): void {
     if (!validRule(def.rule)) throw new Error(`unruled_route: ${def.method.toUpperCase()} ${def.path}`)
     this.defs.push(def as unknown as RouteDef<never>)
   }
 
-  list(): { method: string; path: string; rule: Rule }[] {
-    return this.defs.map(({ method, path, rule }) => ({ method, path, rule }))
+  list(): { method: string; path: string; rule: Rule; static?: true }[] {
+    return [
+      ...this.defs.map(({ method, path, rule }) => ({ method, path, rule })),
+      ...this.statics.map((path) => ({ method: 'get', path, rule: 'public' as const, static: true as const })),
+    ]
   }
 
   mount(app: Express, deps: AppDeps): void {

@@ -1,4 +1,5 @@
 // Versioned fare rules (spec §12). Old versions are kept for history; version 1 is seeded from core's defaults.
+import type { FareVersionOut } from '@todago/contracts'
 import { DEFAULT_FARE_CONFIG, type FareConfig } from '@todago/core'
 import mongoose from 'mongoose'
 
@@ -12,12 +13,6 @@ const schema = new mongoose.Schema({
 })
 export const FareVersion = mongoose.model('FareVersion', schema)
 
-export interface FareVersionOut {
-  version: number
-  config: FareConfig
-  effectiveFrom: string
-  createdBy: string | null
-}
 
 type Row = { version: number; regular: unknown; special: unknown; discounts: unknown; effectiveFrom: Date; createdBy?: unknown }
 
