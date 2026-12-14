@@ -8,3 +8,5 @@ export { angleDiffDeg, bearingDeg, distM } from './geo/bearing.ts'
 export type { BookingType, DiscountKind, FareConfig, FareInput, FareQuote, FareResult, FareRule } from './fare/types.ts'
 export { DEFAULT_FARE_CONFIG } from './fare/defaults.ts'
 export { quoteFare } from './fare/quote.ts'
+
+export { allowedEvents, FINAL_STATUSES, nextStatus, type Actor, type RideEvent, type RideStatus, type TransitionResult } from './lifecycle/lifecycle.ts'
