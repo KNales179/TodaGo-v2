@@ -204,10 +204,32 @@ importers:
         version: 3.2.7(@types/node@24.13.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.1)
 
   packages/core:
+    dependencies:
+      minisearch:
+        specifier: 7.2.0
+        version: 7.2.0
     devDependencies:
       '@todago/config':
         specifier: workspace:*
         version: link:../config
+      '@types/node':
+        specifier: 24.13.3
+        version: 24.13.3
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 3.2.7
+        version: 3.2.7(@types/node@24.13.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.1)
+
+  tools/pack:
+    devDependencies:
+      '@todago/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@todago/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@types/node':
         specifier: 24.13.3
         version: 24.13.3
@@ -3282,6 +3304,9 @@ packages:
   minimatch@10.2.6:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
     engines: {node: 18 || 20 || >=22}
+
+  minisearch@7.2.0:
+    resolution: {integrity: sha512-dqT2XBYUOZOiC5t2HRnwADjhNS2cecp9u+TJRiJ1Qp/f5qjkeT5APcGPjHw+bz89Ms8Jp+cG4AlE+QZ/QnDglg==}
 
   ms@2.0.0:
     resolution: {integrity: sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A==}
@@ -7761,6 +7786,8 @@ snapshots:
   minimatch@10.2.6:
     dependencies:
       brace-expansion: 5.1.4
+
+  minisearch@7.2.0: {}
 
   ms@2.0.0: {}
 

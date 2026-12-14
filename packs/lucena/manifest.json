@@ -1,0 +1,43 @@
+{
+  "town": "lucena",
+  "version": 1,
+  "builtAt": "2026-12-10T07:34:51.664Z",
+  "osmDate": "2026-12-09T12:38:51Z",
+  "files": {
+    "roads.bin": {
+      "bytes": 881840,
+      "sha256": "b5c4fab67b1c79c12ccbc2f33ee815c03ebe334f35367101641a4f36b1421590"
+    },
+    "road-names.json": {
+      "bytes": 32474,
+      "sha256": "3f1c0e941b6741c0abb163eb9ff848dc701367f8f560e2a98cef3a7a9fde146f"
+    },
+    "places.json": {
+      "bytes": 142157,
+      "sha256": "919f7c396c1888605567afe391bfb7d8a0adea54bcca5b16cb41763ca7dcb56c"
+    },
+    "boundary.json": {
+      "bytes": 14602,
+      "sha256": "5cd1a71e10af35c98c7222992e3b69a580cb859fb426149f33e0113bdc1e4c28"
+    },
+    "fares.json": {
+      "bytes": 3094,
+      "sha256": "530cf3bfa946a262f71181717f2af5e9a07d143d86b77e4fc8bcf85eb4b832e7"
+    },
+    "map.pmtiles": {
+      "bytes": 1899030,
+      "sha256": "707eea60737b7aebd26dd8accc8dbf364c051bc1914a2d607227d56a6ae05e34"
+    }
+  },
+  "notes": [
+    "Roads: OSM highways a tricycle may use (no motorways, footways, paths, steps, pedestrian streets, or access=no/private); national highways (trunk or ref N…) cost 8× so short trips avoid them.",
+    "Routes prefer main roads: side streets (residential, unclassified, service) cost 1.2×, so a driver's main road wins a near-tie.",
+    "Pickup: the meter starts on the nearest main road (tertiary and up, unclassified, or any named street) within 300 m, not in an unnamed lane or alley; inside a village or subdivision (159 named residential areas in OSM, puroks excluded) any street counts.",
+    "Kept the largest connected road network plus pieces over 50 vertices.",
+    "Road names: 757 OSM names on 1389 of the network's roads, for routes' \"via …\" labels.",
+    "Places: 1375; 997 say where they are (OSM branch, else street address, else the nearest named street within 80 m, else a mall or market within 120 m), so same-named places can be told apart.",
+    "Boundary: OSM relation 11124741.",
+    "Map: Protomaps build kept existing map.pmtiles, zoom ≤ 15.",
+    "Overrides: 0 avoided way(s), 0 pickup point(s)."
+  ]
+}

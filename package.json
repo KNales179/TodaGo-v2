@@ -9,7 +9,8 @@
     "build": "pnpm -r --workspace-concurrency=1 run build",
     "test": "pnpm -r run test",
     "typecheck": "pnpm -r run typecheck",
-    "dev": "pnpm -r --parallel run dev"
+    "dev": "pnpm -r --parallel run dev",
+    "pack:lucena": "node tools/pack/build-lucena.ts"
   },
   "devDependencies": {
     "typescript": "6.0.3"

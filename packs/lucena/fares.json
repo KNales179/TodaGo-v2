@@ -1,0 +1,157 @@
+{
+  "town": "lucena",
+  "version": 1,
+  "ruleType": "km-table",
+  "rounding": "nearest-half-up",
+  "firstKm": 2,
+  "stepRegular": 5,
+  "stepSpecial": 10,
+  "discountRate": 0.8,
+  "rows": [
+    {
+      "km": 2,
+      "regular": 20,
+      "regularDiscounted": 16,
+      "special": 60,
+      "specialDiscounted": 48
+    },
+    {
+      "km": 3,
+      "regular": 25,
+      "regularDiscounted": 20,
+      "special": 70,
+      "specialDiscounted": 56
+    },
+    {
+      "km": 4,
+      "regular": 30,
+      "regularDiscounted": 24,
+      "special": 80,
+      "specialDiscounted": 64
+    },
+    {
+      "km": 5,
+      "regular": 35,
+      "regularDiscounted": 28,
+      "special": 90,
+      "specialDiscounted": 72
+    },
+    {
+      "km": 6,
+      "regular": 40,
+      "regularDiscounted": 32,
+      "special": 100,
+      "specialDiscounted": 80
+    },
+    {
+      "km": 7,
+      "regular": 45,
+      "regularDiscounted": 36,
+      "special": 110,
+      "specialDiscounted": 88
+    },
+    {
+      "km": 8,
+      "regular": 50,
+      "regularDiscounted": 40,
+      "special": 120,
+      "specialDiscounted": 96
+    },
+    {
+      "km": 9,
+      "regular": 55,
+      "regularDiscounted": 44,
+      "special": 130,
+      "specialDiscounted": 104
+    },
+    {
+      "km": 10,
+      "regular": 60,
+      "regularDiscounted": 48,
+      "special": 140,
+      "specialDiscounted": 112
+    },
+    {
+      "km": 11,
+      "regular": 65,
+      "regularDiscounted": 52,
+      "special": 150,
+      "specialDiscounted": 120
+    },
+    {
+      "km": 12,
+      "regular": 70,
+      "regularDiscounted": 56,
+      "special": 160,
+      "specialDiscounted": 128
+    },
+    {
+      "km": 13,
+      "regular": 75,
+      "regularDiscounted": 60,
+      "special": 170,
+      "specialDiscounted": 136
+    },
+    {
+      "km": 14,
+      "regular": 80,
+      "regularDiscounted": 64,
+      "special": 180,
+      "specialDiscounted": 144
+    },
+    {
+      "km": 15,
+      "regular": 85,
+      "regularDiscounted": 68,
+      "special": 190,
+      "specialDiscounted": 152
+    },
+    {
+      "km": 16,
+      "regular": 90,
+      "regularDiscounted": 72,
+      "special": 200,
+      "specialDiscounted": 160
+    },
+    {
+      "km": 17,
+      "regular": 95,
+      "regularDiscounted": 76,
+      "special": 210,
+      "specialDiscounted": 168
+    },
+    {
+      "km": 18,
+      "regular": 100,
+      "regularDiscounted": 80,
+      "special": 220,
+      "specialDiscounted": 176
+    },
+    {
+      "km": 19,
+      "regular": 105,
+      "regularDiscounted": 84,
+      "special": 230,
+      "specialDiscounted": 184
+    },
+    {
+      "km": 20,
+      "regular": 110,
+      "regularDiscounted": 88,
+      "special": 240,
+      "specialDiscounted": 192
+    }
+  ],
+  "source": {
+    "ordinance": "City Ordinance No. 2914",
+    "series": 2025,
+    "publisher": "Lucena City Tricycle Franchising & Regulatory Office",
+    "checked": "2026-12-09",
+    "url": "https://www.facebook.com/share/p/1EgFmiEXDK/",
+    "pageUrl": "https://www.facebook.com/lucenacitytfro",
+    "hotlines": [
+      "0939 547 1681",
+      "0968 447 0556"
+    ]
+  }
+}

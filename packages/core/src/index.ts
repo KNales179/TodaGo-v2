@@ -26,3 +26,13 @@ export {
   type OfferPhase,
   type RideRequest,
 } from './dispatch/dispatch.ts'
+
+// Offline routing and search, ported from Sakto.
+export { route, type Route, type RoutePart } from './routing/astar.ts'
+export { decodeGraph, encodeGraph, type Graph, type GraphInput } from './routing/graph-format.ts'
+export { buildSnapIndex, snap, snapPickup, type Snap, type SnapIndex } from './routing/snap.ts'
+export { nameLookup, type RoadNames } from './routing/names.ts'
+export { routeOptions, type RouteOption } from './routing/options.ts'
+export { buildSearch, normalize, type Place, type PlaceSearch } from './search/places.ts'
+export { categoryOf, categoryLabel, CATEGORIES, type Category, type Group } from './places/categories.ts'
+export { loadPack, quoteTrip, type LoadedPack, type TripQuoteResult } from './trip/quote-trip.ts'
