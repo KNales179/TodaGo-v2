@@ -15,3 +15,14 @@ export type { TodaLine, TodaMatch, Zone } from './toda/types.ts'
 export { MATCH } from './toda/constants.ts'
 export { matchToda } from './toda/match.ts'
 export { driverZone } from './toda/driver-zone.ts'
+
+export {
+  DISPATCH,
+  eligibleDrivers,
+  offerPhase,
+  offerTargets,
+  seatsNeeded,
+  type DriverState,
+  type OfferPhase,
+  type RideRequest,
+} from './dispatch/dispatch.ts'
