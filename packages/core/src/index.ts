@@ -35,7 +35,10 @@ export { nameLookup, type RoadNames } from './routing/names.ts'
 export { routeOptions, type RouteOption } from './routing/options.ts'
 export { buildSearch, normalize, type Place, type PlaceSearch } from './search/places.ts'
 export { categoryOf, categoryLabel, CATEGORIES, type Category, type Group } from './places/categories.ts'
-export { loadPack, quoteTrip, type LoadedPack, type TripQuoteResult } from './trip/quote-trip.ts'
+export { quoteTrip, type TripQuoteResult } from './trip/quote-trip.ts'
+export { legRoute, loadPack, planTrip, type LoadedPack, type TripPlan, type WayToGo } from './trip/plan-trip.ts'
+export { OFF_PLAN_FIXES, OFF_PLAN_M, PlanWatch } from './trip/plan-watch.ts'
+export { acceptFix, classifyFix, MAX_ACCURACY_M, MAX_SPEED_MS, TripTracker, type Fix, type FixKind, type Leg } from './trip/track.ts'
 
 // The town pack on the device (download, check, staged swap), ported from Sakto.
 export {
