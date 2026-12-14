@@ -32,7 +32,7 @@ describe('every route as every role', () => {
       it(`${route.method.toUpperCase()} ${route.path} as ${caller} → ${allow ? 'past the rule' : 'refused'}`, async () => {
         const t = makeTestApp()
         const path = route.path.replace(/:[A-Za-z]+/g, UNUSED_ID)
-        let req = t.http[route.method as 'get' | 'post' | 'patch' | 'delete'](path)
+        let req = t.http[route.method as 'get' | 'post' | 'put' | 'patch' | 'delete'](path)
         if (caller !== 'none') req = req.set((await seedAccount(t.deps, caller)).auth)
         const res = route.method === 'get' || route.method === 'delete' ? await req : await req.send({})
         if (allow) expect([401, 403], `${res.status} ${JSON.stringify(res.body)}`).not.toContain(res.status)

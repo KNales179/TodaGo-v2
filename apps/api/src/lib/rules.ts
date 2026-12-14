@@ -7,7 +7,7 @@ import type { AppDeps } from '../deps.ts'
 import { checkRule } from './auth-check.ts'
 
 export type Rule = 'public' | Role[]
-type Method = 'get' | 'post' | 'patch' | 'delete'
+type Method = 'get' | 'post' | 'put' | 'patch' | 'delete'
 
 /** The calling account, loaded fresh on every request. */
 export interface CallerAccount {

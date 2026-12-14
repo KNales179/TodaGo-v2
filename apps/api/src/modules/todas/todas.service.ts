@@ -7,6 +7,7 @@ import { fail } from '../../lib/errors.ts'
 import { Account } from '../accounts/account.model.ts'
 import { DriverProfile } from '../accounts/profiles.model.ts'
 import { currentFares } from '../fares/fares.service.ts'
+import { currentSchedule } from '../schedule/schedule.model.ts'
 import { Invite, Toda, TodaLineModel, type InviteDoc, type LineDoc, type TodaDoc } from './toda.model.ts'
 
 export const TODA_PACK_KEY = 'todaPack'
@@ -56,6 +57,7 @@ export async function todaPack(now: Date) {
     currentFares(now),
     getMeta(TODA_PACK_KEY),
   ])
+  const schedule = await currentSchedule()
   const byToda = new Map<string, LineDoc[]>()
   for (const l of lines) byToda.set(String(l.todaId), [...(byToda.get(String(l.todaId)) ?? []), l])
   const pack: TodaLine[] = todas.map((t) => {
@@ -69,7 +71,7 @@ export async function todaPack(now: Date) {
       stops: uniquePoints(own.flatMap((l) => l.stops.map((s) => ll(s.point.coordinates)))),
     }
   })
-  return { version, todas: pack, fares: fares.config, faresVersion: fares.version }
+  return { version, todas: pack, fares: fares.config, faresVersion: fares.version, schedule }
 }
 
 /** Only one main line per TODA: making a line main demotes the others. */
