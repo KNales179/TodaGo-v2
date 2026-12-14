@@ -1,4 +1,4 @@
-# TODA-GO rules spec (stages 0 to 2)
+# TODA-GO rules spec (stages 0 to 3)
 
 Date: 2026-12-14. Design: `docs/rebuild-plan/index.html` (published at https://claude.ai/artifact/1yqmJVitxQQ286chzxmAkG). This file pins the exact rules that `packages/core` implements and tests. Values marked **(kept)** come from the old backend (`Backend/toda-go-backend`, read-only keepsake). Values marked **(new)** are decisions made for the rebuild; each one says why.
 
@@ -106,7 +106,7 @@ States: `requested`, `assigned`, `arrived`, `on_trip`, `awaiting_payment`, `comp
   - ≥ 5 min → `expire`.
   - **(new)** This fallback fixes rides being shown to no one.
 - **Constants:** TODA_WINDOW_MS 45 000; EXPIRE_MS 300 000; DRIVER_STALE_MS 60 000; NEAR_PICKUP_M 3 000; HEADING_MAX_DEG 90.
-- **Deferred to stage 3:** the trike colour-day schedule filter, because its data shape comes with the admin's schedule model.
+- The trike colour-day schedule filter is in §13 (stage 3).
 
 ## 6. Town pack (routing and search)
 
@@ -301,4 +301,114 @@ This is Sakto's `router.worker.ts` request logic and its `trip/plan.ts` and `tri
 - `MONGODB_URI`, `JWT_SECRET`, `CODE_SECRET`, `BREVO_API_KEY`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME`, `DEMO_MODE`, `PACKS_DIR` (default `../../packs`), `CORS_ORIGINS`.
 - A missing required setting stops startup with its name.
 
-**Background jobs:** none is needed in stage 2 (expired codes, reset tokens and refresh tokens are removed by MongoDB TTL indexes). The job runner arrives in stage 3 with dispatch timers.
+**Background jobs:** none is needed in stage 2 (expired codes, reset tokens and refresh tokens are removed by MongoDB TTL indexes). The sweep arrives in stage 3 (§13).
+
+## 13. Rides end to end (stage 3)
+
+Everything a ride needs on the server: quotes, bookings, dispatch, stops, walk-ins, payments, chat, notifications, reports, appeals and ratings. The rules from §2–§5 are applied by calling `packages/core`; the API adds ownership, storage, timing and events. New error codes are listed with their HTTP status where they first appear.
+
+**Trike colour-day schedule (kept: weekly segments, colours yellow and green)**
+- `ScheduleConfig` (one, key `global`): `days.monday … days.sunday`, each a list of segments `{ start: 'HH:mm', end: 'HH:mm', allowed: 'none' | 'yellow' | 'green' | 'both' }`. A segment covers `start ≤ t < end`; `end` may be `24:00`.
+- Time is Lucena time, UTC+8 all year (the Philippines has no daylight saving).
+- core `scheduleAllows(schedule, trikeColor, at)`:
+  - no schedule saved, or no segment covering the time → allowed (new: an empty schedule never blocks every driver);
+  - `both` → allowed; `none` → refused;
+  - `yellow` / `green` → allowed only when the colour, trimmed and lowercased, is that word.
+- A driver the schedule refuses gets no offers and cannot go online (`schedule_closed`, 403). A ride they already have carries on.
+- Admins read and replace it (`GET`/`PUT /v1/admin/schedule`, audited). It ships in the TODA pack as `schedule`, and saving it bumps the TODA pack version.
+
+**Quotes**
+- The server loads the Lucena town pack once from `PACKS_DIR` with core `loadPack`. With no pack, quotes answer `pack_missing` (503).
+- `POST /v1/quotes` (passenger) `{ pickup: { point, label }, dropoff: { point, label }, bookingType: CLASSIC | GROUP | SOLO, partySize? }` runs core `quoteTrip` with the current fares and the passenger's own discount, and core `matchToda` with the TODA pack. Errors: `outside`, `no_road`, `no_route` (422), `invalid_party_size` (400).
+- The quote is saved and lives 10 minutes: `{ quoteId, expiresAt, faresVersion, todaId, zone, options: [{ index, distanceM, via, coords, fare: FareQuote }] }`. The quoted price is honoured for those 10 minutes even if an admin changes the fares.
+- The phone shows its own offline quote first; the server's quote is the one that's booked.
+
+**Bookings**
+- `Booking`: `kind` (CLASSIC | GROUP | SOLO | WALK_IN), `status` (§4), `passengerId` (null for walk-ins), `driverId`, `partySize`, `seats` (set at accept), `pickup`, `dropoff` (`{ point, label }`), `route` (coords), `distanceM`, `todaId`, `zone`, `fare` (the `FareQuote` plus `faresVersion`), `payment`, `bookedFor?` (`{ name, phone }`), `stops`, `offeredTo[]`, `skippedBy[]`, `requestedAt`, `acceptedAt`, `finishedAt`, `cancelReason`.
+- `POST /v1/bookings` (passenger) `{ quoteId, optionIndex, payment: 'cash' | 'gcash', expectTotal?, bookedFor? }`:
+  - the quote must be the caller's (`not_found` otherwise), unexpired (`quote_expired`, 409) and unused; using it is one atomic claim, so a double tap books once (`quote_used`, 409);
+  - a passenger has at most one active ride (`active_ride_exists`, 409); active means requested, assigned, arrived, on_trip or awaiting_payment;
+  - `expectTotal` differing from the quote's total gives `fare_changed` (409) with the quote, so the phone never books a price it didn't show;
+  - limited to 10 bookings per 10 minutes per account.
+- Every status change goes through one service, `transition(bookingId, event, actor, reason?)`:
+  - it checks the move with core `nextStatus` (`not_allowed` 409, `wrong_actor` 403, `reason_required` 400);
+  - it checks ownership: a passenger must own the ride, a driver must be its driver; anyone else gets `not_found`;
+  - it updates the booking only if its status is still the one it read, so a race loses with `conflict` (409);
+  - it writes a `BookingEvent { bookingId, from, to, event, actorId, actorKind, reason, at }`, frees seats where §5's seats come back, and sends `ride:updated` (the viewer's `BookingOut`) to the passenger and the driver.
+- `BookingOut` carries `allowed`: the events the viewer may send now (core `allowedEvents`), so screens never guess which buttons to show. The passenger sees the driver's name, phone, plate, trike colour and rating; the driver sees the passenger's (or `bookedFor`) name and phone.
+- Reads: `GET /v1/bookings/active` (the caller's active rides), `GET /v1/bookings/:id` (its passenger, its driver, or an admin), `GET /v1/bookings/history?before=` (the caller's final rides, 20 a page, newest first).
+- Cancel: `POST /v1/bookings/:id/cancel { reason }` (passenger or driver), `POST /v1/admin/bookings/:id/cancel { reason }` (admin, audited). `GET /v1/admin/bookings?status=` and `GET /v1/admin/bookings/:id/events` let the admin replay a ride.
+
+**Drivers live state**
+- `DriverState` (one per driver): `online`, `lastSeenAt`, `location` (GeoJSON Point, 2dsphere), `accuracyM`, `zoneTodaId` (from core `driverZone` on every fix), `capacityTotal` (from the profile), `capacityUsed`, `soloBookingId`, `stopOrder[]`.
+- `POST /v1/driver/online { online }`: going online needs an approved verification (`driver_unverified`, 403) and an open schedule. Going offline with an active ride gives `has_active_rides` (409).
+- A fix `{ point, accuracyM }` arrives by the socket event `driver:location` or `POST /v1/driver/location`. Fixes less than 1 s after the last one are ignored. The server sets the zone, relays `ride:driver_location { bookingId, point }` to the passengers of the driver's assigned, arrived and on-trip rides, and runs the walk-in meter.
+- An online driver not seen for 10 minutes is set offline by the sweep.
+
+**Seats (new: counted atomically, never recomputed from the phone)**
+- Seats taken: CLASSIC 1, GROUP `partySize`, SOLO the trike's `capacityTotal`, WALK_IN 1.
+- Accepting reserves the seats with one conditional update on `DriverState` (`capacityUsed + seats ≤ capacityTotal`, no `soloBookingId`, and for SOLO `capacityUsed = 0`), then claims the booking with one conditional update (`status: requested`, no driver). If the claim loses, the seats are given back.
+- Seats come back at drop-off and at cancel (from assigned or arrived; from on_trip by an admin). A SOLO ride's lock is cleared at the same moment.
+- At every moment `capacityUsed` equals the seats of the driver's assigned, arrived and on-trip rides (tested).
+
+**Dispatch**
+- On booking and on every sweep, the server builds core `DriverState`s for online drivers within 3 km of the pickup (a `$near` query), drops drivers the schedule refuses and, for a GCash ride, drivers without a GCash number, and calls core `offerTargets`. `nextDropoff` is the first drop-off in the driver's stop list (below).
+- Each new target gets `ride:offer` (the driver's `OfferOut`: pickup, drop-off, distance, fare total, kind, seats, TODA, expiry) and is added to `offeredTo`. A target is offered a ride once; one who skips (`POST /v1/bookings/:id/skip`) is never offered it again.
+- `POST /v1/bookings/:id/accept` (driver): the driver must be online, verified and in `offeredTo` and not in `skippedBy` (`offer_gone`, 409, also when someone else won). The first accept wins; it snapshots the driver's GCash number onto the ride, so a later change can't redirect payment.
+- When a ride leaves `requested`, every other offered driver gets `ride:offer_withdrawn { bookingId }`.
+- `GET /v1/driver/offers` returns the caller's open offers, so an app that reconnects catches up.
+- A ride still requested 5 minutes after booking is expired by the sweep (actor `system`) and the passenger is told.
+
+**Stops (replace the old tasks)**
+- Accepting adds a pickup stop and a drop-off stop: `{ id, kind: 'pickup' | 'dropoff', point, label, doneAt }`. Boarding marks the pickup done; drop-off marks the drop-off done. A drop-off is listed only after its pickup is done.
+- `GET /v1/driver/stops` lists the open stops of the driver's active rides: the driver's own order first (`PUT /v1/driver/stops/order { stopIds }`, unknown ids ignored), then the rest nearest first.
+
+**Walk-ins (kept: street passengers, regular fare, metered distance)**
+- `POST /v1/walkins { point }` (driver, online): one walk-in passenger, one booking, starting at `on_trip` with event `walk_in`; it takes 1 seat (`no_seats`, 409, when full or solo-locked).
+- While a walk-in is on trip, each accepted fix feeds core `classifyFix`, and kept fixes add their `legRoute` distance to `meterM`.
+- `drop_off` prices it with core `quoteFare` (WALK_IN, `max(meterM, 1)` m) and saves the fare; the ride then waits for `confirm_paid` like any other. Walk-ins are cash only.
+- A walk-in can't be cancelled by the driver (§4: once aboard, only an admin cancels).
+
+**Payments (kept: cash or GCash; new: the driver's confirmation alone completes)**
+- `payment`: `{ method, gcash: { number } | null, claimedAt, confirmedAt }`.
+- `POST /v1/bookings/:id/paid` (passenger, GCash only, on_trip or awaiting_payment): sets `claimedAt` and tells the driver. It does not change the status.
+- `confirm_paid` by the driver completes the ride and sets `confirmedAt`.
+- `GET /v1/driver/earnings?from=&to=` sums `fare.total` of the driver's completed rides by Lucena day. It reads the saved total and never multiplies by seats.
+- Changing the GCash number (new: needs an email code): `POST /v1/me/payout { gcashNumber }` sends a `change_payout` code; `POST /v1/me/payout/confirm { code }` applies it. `PATCH /v1/me` no longer accepts `payout` (`validation_failed`).
+
+**Chat**
+- One conversation per ride, between its passenger and its driver, from accept on. Messages are text, 1–1000 characters, after trimming.
+- `GET /v1/bookings/:id/messages?before=` (participants and admins, 50 a page) and `POST /v1/bookings/:id/messages { text }` (participants only, 30 a minute).
+- Sending is allowed while the ride is active and for 1 hour after it ends (`chat_closed`, 409). The other side gets `chat:message`.
+- Walk-ins have no chat (no passenger account).
+
+**Notifications and push**
+- `Notification { accountId, kind, title, body, data, readAt, at }`. `notify()` stores it, emits `notification` on the socket and, when the account has no live socket, sends an Expo push to its saved tokens.
+- Sent for: ride accepted, driver arrived, ride cancelled (to the other side), ride expired, payment claimed, report resolved or dismissed, appeal decided, discount decided, verification decided. Offers send a push (not a stored notification) only when the driver has no live socket.
+- `GET /v1/notifications` (latest 50 and the unread count), `POST /v1/notifications/read { ids? }` (none means all). `POST /v1/me/push-tokens { token }`, `DELETE /v1/me/push-tokens { token }`; a token is `ExponentPushToken[…]`, at most 5 per account, newest kept.
+- Push goes through Expo's push API with `fetch`; tests use a memory sender. A push failure never fails the request.
+
+**Reports (kept: report a ride; statuses open, in progress, resolved, dismissed)**
+- `POST /v1/reports { bookingId, kind, text? }` by the ride's passenger or driver. Kinds: `rude`, `unsafe_driving`, `overcharging`, `harassment`, `no_show`, `lost_item`, `other` (`other` needs text, up to 1000). One report per person per ride (`already_reported`, 409).
+- Admins list them (`GET /v1/admin/reports?status=`) and move them to `in_progress`, `resolved` or `dismissed` with a note (`PATCH /v1/admin/reports/:id`, audited). The reporter is notified when it's resolved or dismissed.
+
+**Appeals (kept: passenger or driver, ban or suspension; new: reachable while restricted)**
+- Setting an account's status saves the reason on the account (`statusReason`).
+- A restricted account's correct-password login still answers 403 `account_banned` / `account_suspended`, now with `{ reason, until?, appealToken }`. The `appealToken` is a 30-minute JWT with purpose `appeal`.
+- `POST /v1/appeals { appealToken, text }` (public, text 10–2000) files an appeal; one pending appeal at a time (`appeal_pending`, 409). `POST /v1/appeals/status { appealToken }` shows the latest one.
+- Admins list appeals (`GET /v1/admin/appeals?status=`) and decide them (`POST /v1/admin/appeals/:id/decision { decision: approved | rejected, note }`, audited). Approving sets the account active. Admin accounts can't appeal (`forbidden`).
+
+**Ratings (kept: passengers rate drivers)**
+- `POST /v1/bookings/:id/rating { stars: 1–5, comment? }` by the passenger of a completed ride, once (`already_rated`, 409), comment up to 500.
+- The driver's profile keeps `rating: { sum, count }`, changed with one `$inc`; the shown rating is `sum / count` to one decimal, or none below 1 rating.
+
+**Uploads (Cloudinary)**
+- `POST /v1/uploads/sign { purpose }` where purpose is `id_photo`, `selfie`, `discount_id` or `gcash_qr` returns a signed upload: `{ cloudName, apiKey, timestamp, signature, folder, publicId, type }`. The folder is `todago/<purpose>/<accountId>`. ID photos, selfies and discount IDs are `authenticated` (private); GCash QR images are `upload`.
+- The signature is Cloudinary's: SHA-1 of the sorted `key=value` pairs joined with `&`, followed by the API secret.
+- `POST /v1/me/documents { purpose, publicId }` saves a reference only when the publicId is in that caller's folder (`bad_upload`, 400).
+- An admin gets short-lived signed links to an account's private documents (`GET /v1/admin/accounts/:id/documents`).
+- `CLOUDINARY_URL` (`cloudinary://key:secret@cloud`) is optional; without it the upload routes answer `uploads_disabled` (503).
+
+**Sweep (replaces Agenda; new: one function, driven by the clock)**
+- `runSweep(deps)` does, each run: offers for requested rides whose phase changed, expiry of rides requested for 5 minutes, offline for drivers not seen for 10 minutes, and once per Lucena day the discount expiry (approved discounts past `validUntil` become `none`, and the passenger is notified).
+- The server runs it every 5 seconds. Tests call it with a moved clock. Every step is a conditional update, so a double run changes nothing.
