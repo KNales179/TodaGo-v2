@@ -70,3 +70,16 @@ export interface AuditOut {
   details: Record<string, unknown>
   at: string
 }
+
+export const UPLOAD_PURPOSES = ['id_photo', 'selfie', 'discount_id', 'gcash_qr'] as const
+export const SignBody = z.object({ purpose: z.enum(UPLOAD_PURPOSES) })
+export const DocumentBody = z.object({ purpose: z.enum(UPLOAD_PURPOSES), publicId: z.string().trim().min(1).max(200) })
+export interface SignOut {
+  cloudName: string
+  apiKey: string
+  timestamp: number
+  signature: string
+  folder: string
+  publicId: string
+  type: 'authenticated' | 'upload'
+}

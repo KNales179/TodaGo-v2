@@ -22,7 +22,7 @@ export function useLive(): void {
 
 export async function live() {
   const deps = testDeps()
-  const server = await start(deps, 0)
+  const server = await start(deps, 0, { sweepMs: 0 }) // tests run the sweep themselves, with a moved clock
   const entry = { server, deps, sockets: [] as Socket[] }
   open.push(entry)
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`

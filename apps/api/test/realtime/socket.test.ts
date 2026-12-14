@@ -13,7 +13,7 @@ const open: { server: http.Server; deps: ReturnType<typeof testDeps>; sockets: S
 
 async function live() {
   const deps = testDeps()
-  const server = await start(deps, 0)
+  const server = await start(deps, 0, { sweepMs: 0 })
   const entry = { server, deps, sockets: [] as Socket[] }
   open.push(entry)
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`

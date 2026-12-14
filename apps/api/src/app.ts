@@ -17,6 +17,8 @@ import { chatRoutes } from './modules/chat/chat.routes.ts'
 import { appealRoutes } from './modules/moderation/appeals.routes.ts'
 import { ratingRoutes } from './modules/moderation/ratings.routes.ts'
 import { reportRoutes } from './modules/moderation/reports.routes.ts'
+import './modules/accounts/discount-expiry.ts'
+import { uploadRoutes } from './modules/uploads/uploads.routes.ts'
 import { driverRoutes } from './modules/drivers/drivers.routes.ts'
 import { fareRoutes } from './modules/fares/fares.routes.ts'
 import { mountPacks, syncRoutes } from './modules/sync/sync.routes.ts'
@@ -55,6 +57,7 @@ function addModules(registry: Registry, deps: AppDeps): void {
   reportRoutes(registry, deps)
   appealRoutes(registry, deps)
   ratingRoutes(registry, deps)
+  uploadRoutes(registry, deps)
   syncRoutes(registry, deps)
 }
 

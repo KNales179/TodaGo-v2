@@ -15,6 +15,7 @@ export const TEST_CONFIG: Config = {
   packsDir: '../../packs',
   corsOrigins: [],
   rateLimit: false,
+  cloudinary: null,
 }
 
 /** Deps for one test: an in-memory mailer and a clock tests can move (`deps.clock.at`). */

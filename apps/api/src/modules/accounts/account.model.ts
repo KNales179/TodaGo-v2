@@ -19,6 +19,8 @@ const schema = new mongoose.Schema(
     displayName: { type: String, default: null },
     /** Expo push tokens of the account's phones, newest last, at most 5. */
     pushTokens: { type: [String], default: [] },
+    /** Uploaded document references (Cloudinary public ids), the latest per purpose. */
+    documents: { type: [new mongoose.Schema({ purpose: String, publicId: String, at: Date }, { _id: false })], default: [] },
   },
   { timestamps: true },
 )

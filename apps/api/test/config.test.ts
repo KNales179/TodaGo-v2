@@ -13,4 +13,9 @@ describe('loadConfig', () => {
     expect(c.corsOrigins).toEqual(['https://a.test', 'https://b.test'])
     expect(c.rateLimit).toBe(true)
   })
+  it('reads CLOUDINARY_URL, or none', () => {
+    expect(loadConfig(BASE).cloudinary).toBeNull()
+    expect(loadConfig({ ...BASE, CLOUDINARY_URL: 'cloudinary://123456:s3cr3t@todago-demo' }).cloudinary).toEqual({ cloudName: 'todago-demo', apiKey: '123456', apiSecret: 's3cr3t' })
+    expect(() => loadConfig({ ...BASE, CLOUDINARY_URL: 'https://example.com' })).toThrow('bad_setting: CLOUDINARY_URL')
+  })
 })

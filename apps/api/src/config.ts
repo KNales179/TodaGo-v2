@@ -12,6 +12,8 @@ export interface Config {
   corsOrigins: string[]
   /** Off only in tests, so many logins in a row don't trip the limiter. */
   rateLimit: boolean
+  /** From CLOUDINARY_URL (cloudinary://key:secret@cloud); null turns uploads off. */
+  cloudinary: { cloudName: string; apiKey: string; apiSecret: string } | null
 }
 
 type Env = Record<string, string | undefined>
@@ -32,6 +34,14 @@ function secret(env: Env, name: string): string {
 
 const optional = (env: Env, name: string) => env[name]?.trim() || null
 
+function cloudinary(env: Env): Config['cloudinary'] {
+  const url = optional(env, 'CLOUDINARY_URL')
+  if (!url) return null
+  const m = /^cloudinary:\/\/([^:@/]+):([^@/]+)@([^/?#]+)$/.exec(url)
+  if (!m) throw new Error('bad_setting: CLOUDINARY_URL')
+  return { apiKey: decodeURIComponent(m[1]!), apiSecret: decodeURIComponent(m[2]!), cloudName: m[3]! }
+}
+
 export function loadConfig(env: Env): Config {
   const port = Number(optional(env, 'PORT') ?? 4000)
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('bad_setting: PORT')
@@ -47,5 +57,6 @@ export function loadConfig(env: Env): Config {
     packsDir: optional(env, 'PACKS_DIR') ?? '../../packs',
     corsOrigins: (optional(env, 'CORS_ORIGINS') ?? '').split(',').map((s) => s.trim()).filter(Boolean),
     rateLimit: true,
+    cloudinary: cloudinary(env),
   }
 }

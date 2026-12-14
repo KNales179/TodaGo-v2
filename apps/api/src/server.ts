@@ -6,16 +6,31 @@ import type { AppDeps } from './deps.ts'
 import { connectDb } from './lib/db.ts'
 import { mailerFor } from './lib/mailer.ts'
 import { assertAllRuled } from './lib/rules.ts'
+import { runSweep } from './lib/sweep.ts'
 import { expoPush } from './modules/notifications/push.ts'
 import { attachRealtime } from './realtime/socket.ts'
 
-export async function start(deps: AppDeps, port = deps.config.port): Promise<http.Server> {
+/** Starts the API. `sweepMs` is how often the sweep runs (spec §13: 5 s); 0 turns it off (tests drive it by hand). */
+export async function start(deps: AppDeps, port = deps.config.port, opts: { sweepMs?: number } = {}): Promise<http.Server> {
   const { app, registry } = createApp(deps)
   assertAllRuled(app, registry)
   const server = http.createServer(app)
   // Routes read deps.realtime when they run, so attaching after createApp is enough.
   deps.realtime = attachRealtime(server, deps)
   await new Promise<void>((resolve) => server.listen(port, resolve))
+  const sweepMs = opts.sweepMs ?? 5000
+  if (sweepMs > 0) {
+    let running = false
+    const timer = setInterval(() => {
+      if (running) return // a slow sweep is never overlapped by the next tick
+      running = true
+      runSweep(deps)
+        .catch((err) => console.error('sweep failed', err))
+        .finally(() => (running = false))
+    }, sweepMs)
+    timer.unref()
+    server.on('close', () => clearInterval(timer))
+  }
   return server
 }
 
