@@ -13,6 +13,8 @@ const schema = new mongoose.Schema(
     emailVerified: { type: Boolean, default: false },
     /** Base32 authenticator secret, admins only, set once two-step setup is confirmed. */
     totpSecret: { type: String, default: null },
+    /** Shown in the admin site and audit log; admins only (passengers and drivers have profiles). */
+    displayName: { type: String, default: null },
   },
   { timestamps: true },
 )

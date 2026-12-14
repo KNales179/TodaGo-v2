@@ -2,12 +2,11 @@
 import { CodeBody, EmailBody, LoginBody, RefreshBody, RegisterBody, ResetBody } from '@todago/contracts'
 import { rateLimit } from 'express-rate-limit'
 import type { AppDeps } from '../../deps.ts'
-import { fail } from '../../lib/errors.ts'
 import type { Registry } from '../../lib/rules.ts'
 import { isAdmin } from '../accounts/account.model.ts'
 import * as auth from './auth.service.ts'
 
-function limiter(deps: AppDeps, windowMs: number, limit: number, key: (req: { ip?: string; body?: { email?: unknown } }) => string) {
+export function limiter(deps: AppDeps, windowMs: number, limit: number, key: (req: { ip?: string; body?: { email?: unknown } }) => string) {
   return rateLimit({
     windowMs,
     limit,
@@ -59,6 +58,3 @@ export function authRoutes(r: Registry, deps: AppDeps, onAdminLogin: (account: P
   r.add({ method: 'post', path: '/v1/auth/verify-reset-code', rule: 'public', body: CodeBody, before: [loginLimit], handler: ({ body }) => auth.verifyResetCode(deps, body.email, body.code) })
   r.add({ method: 'post', path: '/v1/auth/reset-password', rule: 'public', body: ResetBody, handler: ({ body }) => auth.resetPassword(deps, body.resetToken, body.password) })
 }
-
-/** Until the two-step login exists (Task 6), admin logins are refused. */
-export const adminLoginPending = async (): Promise<never> => fail(501, 'mfa_pending')

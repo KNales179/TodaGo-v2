@@ -4,7 +4,8 @@ import type { AppDeps } from './deps.ts'
 import { cors } from './lib/cors.ts'
 import { errorHandler } from './lib/errors.ts'
 import { Registry } from './lib/rules.ts'
-import { adminLoginPending, authRoutes } from './modules/auth/auth.routes.ts'
+import { authRoutes } from './modules/auth/auth.routes.ts'
+import { adminLogin, mfaRoutes } from './modules/auth/mfa.routes.ts'
 
 /** Every feature module adds its routes here. */
 function addModules(registry: Registry, deps: AppDeps): void {
@@ -15,7 +16,8 @@ function addModules(registry: Registry, deps: AppDeps): void {
     // Called by the Render keep-awake pinger and by the apps on open.
     handler: () => ({ ok: true, service: 'todago-api', core: CORE_VERSION }),
   })
-  authRoutes(registry, deps, adminLoginPending)
+  authRoutes(registry, deps, adminLogin(deps))
+  mfaRoutes(registry, deps)
 }
 
 /** The Express app without a listening socket, so tests can mount it. `extra` adds test-only routes. */
