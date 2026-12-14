@@ -12,3 +12,9 @@ export async function bump(key: string): Promise<number> {
 export async function getMeta(key: string): Promise<number> {
   return (await Meta.findOne({ key }).lean())?.value ?? 0
 }
+
+/** The counter plus its record's id: changes whenever the value does, and also when the record is recreated. */
+export async function metaStamp(key: string): Promise<string> {
+  const doc = await Meta.findOne({ key }).lean()
+  return doc ? `${String(doc._id)}:${doc.value}` : 'none'
+}

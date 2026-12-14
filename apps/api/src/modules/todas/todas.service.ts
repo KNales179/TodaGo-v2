@@ -2,7 +2,7 @@
 import type { InviteOut, LineOut, TodaOut } from '@todago/contracts'
 import type { LngLat, TodaLine } from '@todago/core'
 import mongoose from 'mongoose'
-import { bump, getMeta } from '../../lib/meta.ts'
+import { bump, getMeta, metaStamp } from '../../lib/meta.ts'
 import { fail } from '../../lib/errors.ts'
 import { Account } from '../accounts/account.model.ts'
 import { DriverProfile } from '../accounts/profiles.model.ts'
@@ -72,6 +72,17 @@ export async function todaPack(now: Date) {
     }
   })
   return { version, todas: pack, fares: fares.config, faresVersion: fares.version, schedule }
+}
+
+let linesCache: { stamp: string; todas: TodaLine[] } | null = null
+
+/** The TODA pack's lines in core's shape, cached until the TODA pack version changes (read on every driver fix). */
+export async function todaLines(): Promise<TodaLine[]> {
+  const stamp = await metaStamp(TODA_PACK_KEY)
+  if (linesCache?.stamp === stamp) return linesCache.todas
+  const todas = (await todaPack(new Date())).todas
+  linesCache = { stamp, todas }
+  return todas
 }
 
 /** Only one main line per TODA: making a line main demotes the others. */

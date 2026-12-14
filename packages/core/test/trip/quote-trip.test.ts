@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { distM, quoteFare, quoteTrip } from '../../src/index.ts'
+import { DEFAULT_FARE_CONFIG, distM, quoteFare, quoteTrip } from '../../src/index.ts'
 import { at, CENTRE, pack } from './load-lucena.ts'
 
 const now = new Date('2026-12-14T08:00:00Z')
@@ -30,3 +30,12 @@ test('fare errors pass through', () =>
     ok: false,
     error: 'invalid_party_size',
   }))
+
+test('uses the fare config it is given', () => {
+  const cfg = { ...DEFAULT_FARE_CONFIG, regular: { ...DEFAULT_FARE_CONFIG.regular, baseFare: 40 } }
+  const r = quoteTrip(pack, CENTRE, at('SM City Lucena'), { bookingType: 'CLASSIC', now }, cfg)
+  if (!r.ok) throw new Error(r.error)
+  const direct = quoteFare({ bookingType: 'CLASSIC', distanceKm: r.options[0]!.route.distanceM / 1000, now }, cfg)
+  expect(direct.ok && direct.quote.total).toBe(r.options[0]!.quote.total)
+  expect(r.options[0]!.quote.total).toBeGreaterThanOrEqual(40)
+})
