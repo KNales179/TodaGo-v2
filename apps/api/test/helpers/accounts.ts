@@ -33,3 +33,9 @@ export async function seedAccount(deps: AppDeps, kind: Caller, opts: { todaId?: 
   const token = await signAccess(deps.config, String(account._id), roles, deps.now())
   return { id: String(account._id), email, token, auth: { Authorization: `Bearer ${token}` } }
 }
+
+/** A new access token for `who` at the deps clock's time (tokens last 15 minutes; tests that move the clock need one). */
+export async function freshAuth(deps: AppDeps, who: { id: string }) {
+  const acc = await Account.findById(who.id).lean()
+  return { Authorization: `Bearer ${await signAccess(deps.config, who.id, acc!.roles as Role[], deps.now())}` }
+}
