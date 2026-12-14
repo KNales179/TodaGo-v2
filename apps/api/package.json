@@ -1,0 +1,25 @@
+{
+  "name": "@todago/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "start": "node src/server.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@todago/core": "workspace:*",
+    "express": "5.3.0"
+  },
+  "devDependencies": {
+    "@todago/config": "workspace:*",
+    "@types/express": "5.0.6",
+    "@types/node": "24.13.3",
+    "@types/supertest": "7.2.1",
+    "supertest": "7.3.2",
+    "typescript": "6.0.3",
+    "vitest": "3.2.7"
+  }
+}
