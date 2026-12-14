@@ -16,7 +16,9 @@
   },
   "pnpm": {
     "overrides": {
-      "rollup": "4.63.1"
+      "rollup": "4.63.1",
+      "rolldown": "1.2.19",
+      "lightningcss": "1.32.0"
     }
   }
 }
