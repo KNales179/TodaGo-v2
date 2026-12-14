@@ -1,4 +1,4 @@
-# TODA-GO rules spec (stages 0 to 3)
+# TODA-GO rules spec (stages 0 to 4)
 
 Date: 2026-12-14. Design: `docs/rebuild-plan/index.html` (published at https://claude.ai/artifact/1yqmJVitxQQ286chzxmAkG). This file pins the exact rules that `packages/core` implements and tests. Values marked **(kept)** come from the old backend (`Backend/toda-go-backend`, read-only keepsake). Values marked **(new)** are decisions made for the rebuild; each one says why.
 
@@ -412,3 +412,109 @@ Everything a ride needs on the server: quotes, bookings, dispatch, stops, walk-i
 **Sweep (replaces Agenda; new: one function, driven by the clock)**
 - `runSweep(deps)` does, each run: offers for requested rides whose phase changed, expiry of rides requested for 5 minutes, offline for drivers not seen for 10 minutes, and once per Lucena day the discount expiry (approved discounts past `validUntil` become `none`, and the passenger is notified).
 - The server runs it every 5 seconds. Tests call it with a moved clock. Every step is a conditional update, so a double run changes nothing.
+
+## 14. Mobile app (stage 4)
+
+One Expo app (SDK 58, Expo Router, NativeWind) for passengers and drivers. It reads the role from `/v1/me` and opens that side. Stage 6 adds "Try the demo" and the tours; stage 4 builds what they will plug into.
+
+### Structure and testing
+
+- `src/app/` holds screens only: `(auth)`, `(passenger)`, `(driver)`, `restricted`, plus `intro` and `download` gates in the root layout.
+- `src/lib/` and each feature's `*.logic.ts` hold plain TypeScript with no React Native imports. Vitest tests it in node.
+- Screens are checked by typecheck and by a full Android bundle (`expo export --platform android`).
+- Maestro flows in `apps/mobile/.maestro/` cover sign-up, book, accept, ride, pay and cancel on two emulators. They run on the user's machine; this PC has no Android SDK.
+
+### Talking to the API
+
+- **Base URL:** `EXPO_PUBLIC_API_URL`, else `http://10.0.2.2:4000`, the host machine as the Android emulator sees it.
+- **Typed client:** request and response types come from `@todago/contracts`. One `api` object has a method per route. Errors become `ApiFailure { status, code, extra }`; a dropped connection becomes code `network`.
+- **Tokens:**
+  - Kept in `expo-secure-store`.
+  - A 401 `unauthenticated` triggers one refresh. Calls that fail together share that single refresh, then retry once.
+  - If the refresh fails, the app signs out and returns to the welcome screen.
+- **Server data:** React Query. A socket event updates the query it concerns:
+  - `ride:updated` sets that booking.
+  - `ride:offer` and `ride:offer_withdrawn` change the offer list.
+  - `chat:message` adds to that chat.
+  - `ride:driver_location` moves the trike.
+- **Socket:** connects with the access token. After a token refresh it reconnects, and on every reconnect it re-reads the active ride.
+- **Error messages:** every error code shown to a person has an English and a Filipino message. An unknown code shows a generic one.
+
+### Look and motion
+
+- **Brand:** tokens from `@todago/config` (§7) through NativeWind variables, in light and dark mode. Body text is Inter 400/500/600; display text is Montserrat 700/800.
+- **UI kit** (`src/components/ui`): Screen, Text, Button (primary / secondary / danger / ghost, with a loading state), Input, Card, Sheet, Badge, Banner, Stepper, ListRow and Countdown.
+  - Touch targets are at least 48 dp, and drivers' main buttons at least 56 dp.
+  - Every pressable has an accessibility label.
+- **Intro, "Drop & ripple":** Reanimated + react-native-svg. The pin drops with squash and bounce, the arrow pops in, a ripple spreads, then the letters rise.
+  - It plays once per app open; a tap skips it; reduced motion skips it.
+  - `GET /health` is called when the intro starts. If the server hasn't answered when the intro ends, the pin keeps floating (idle loop) with "Waking the server…" after 3 s. If the server still hasn't answered after 60 s, the app opens anyway, in offline mode.
+- **Languages:** English and Filipino. The phone's language picks one on first open; it can be changed in settings. A test checks that both dictionaries have the same keys.
+
+### Town pack on first open
+
+- §10's store runs on the phone: `PackStorage` on `expo-file-system` (`Paths.document/pack/{live,staging}/`), and `sha256Hex` from `expo-crypto`.
+- **First open with no pack:** a download screen shows the size, the progress and a retry. Booking needs the pack.
+- **Every open:** `GET /v1/sync` checks for a newer pack, downloaded quietly. It is swapped in on the next open, never during a ride.
+- The pack is loaded once (`loadPack`) and shared. Search, planning and the map read it on the phone.
+
+### The map
+
+- One wrapper, `features/map/MapView`, takes the same props in every implementation:
+  - `centre`
+  - `lines` (each with a coord list and a role: `route`, `alt` or `travelled`)
+  - `markers` (pickup, drop-off, trike, me)
+  - `onPress`
+- Stage 4's implementation draws it with react-native-svg: the roads near the trip from the pack's graph, then the route line and the markers. It works offline in Expo Go.
+- MapLibre (decision 0001) replaces it behind the same props once the phone test is done.
+
+### Passenger
+
+- **Home:** the map with "Where to?".
+  - Search runs on the phone (`buildSearch`) over the pack's places, plus saved places (home, school, work), which are kept on the phone.
+  - Pickup is the current GPS position, snapped by core. It can be changed by search.
+- **Quote:**
+  - `POST /v1/quotes` returns the server's price for each ride type (Classic, Group up to 5, Solo), with any discount shown ("Student −20%, was ₱25") and the TODA line.
+  - Alternative routes appear as options.
+  - A cash/GCash choice, then "Book ride".
+- **Waiting:** "Finding a driver" with a cancel. If the ride expires, a "No driver yet" state offers Try again (a new quote and booking).
+- **Live ride:**
+  - One stepper for the five stages: Requested, Driver on the way, Driver arrived, On trip, Done.
+  - A driver card (name, trike colour and plate, rating).
+  - Chat, and call (the `tel:` link the API gives).
+  - Cancel with a reason while it's allowed. The trike moves on `ride:driver_location`.
+- **Pay:** cash or GCash, as booked. GCash shows the driver's number and an "I've paid" button (`POST /paid`).
+- **Rate:** right after the ride, 1 to 5 stars and an optional comment. It can be skipped.
+- **History:** paged, with each ride's fare and status.
+- **Profile:** name and phone, discount ID (upload, then wait for review), saved places, language, dark mode (system / light / dark) and sign out.
+
+### Driver
+
+- **Home:**
+  - An online toggle. It shows `GET /v1/driver/state`'s reason when going online is refused (not verified, schedule, no GCash for GCash rides).
+  - The seats-used meter: "2 of 4 seats".
+- **Position:**
+  - While online, the phone sends a fix every 5 s, or every 20 m moved, whichever comes first.
+  - It goes over the socket `driver:location` with an ack, and falls back to `POST /v1/driver/location`.
+  - Stage 4 sends fixes only while the app is open (a demo). Background tracking is out of scope.
+- **Offers:**
+  - A card per offer: ride type, TODA line, pickup distance, drop-off, fare and seats.
+  - A countdown to the offer's `expiresAt`, plus Accept and Skip. Expired cards disappear without any action.
+  - A haptic tap when an offer arrives.
+- **Stops:**
+  - The ordered stop list with the next stop pinned, and each ride's next action as one big button: Arrived, Passenger on board, Dropped off, Cash received.
+  - Drag-to-reorder is out of scope; up and down buttons call `PUT /v1/driver/stops/order`.
+- **Walk-in:** two taps, "Walk-in" then "Start meter". The fare runs live (server `meterM` with core `quoteFare`), then "Drop off" ends it.
+- **Earnings:** today, and the last 7 days.
+- **History:** like the passenger's.
+- **Profile:**
+  - The GCash number, changed with an email code (the code shows on screen in demo mode).
+  - Documents (ID photo, selfie, GCash QR), uploaded straight to Cloudinary with `/v1/uploads/sign`.
+  - TODA invites, and the same settings as the passenger.
+
+### Accounts
+
+- Welcome, log in, register (passenger or driver), verify email, forgot and reset password. The resend button waits out the 60 s cooldown on screen.
+- **Restricted:** a login refused as banned or suspended shows the reason and an appeal form, using the appeal token from the error.
+- **Push:** `expo-notifications` registers a token with `POST /v1/me/push-tokens` when the phone allows it. It is removed on sign out. With no projectId (Expo Go), registration is skipped.
+- **Offline:** a banner when the API can't be reached. Actions taken offline aren't queued in stage 4; the buttons say why they are disabled.
