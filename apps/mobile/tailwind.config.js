@@ -6,7 +6,10 @@ module.exports = {
     extend: {
       fontFamily: {
         display: ['Montserrat_800ExtraBold'],
+        title: ['Montserrat_700Bold'],
         body: ['Inter_400Regular'],
+        medium: ['Inter_500Medium'],
+        semibold: ['Inter_600SemiBold'],
       },
     },
   },
