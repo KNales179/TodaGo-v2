@@ -10,3 +10,8 @@ export { DEFAULT_FARE_CONFIG } from './fare/defaults.ts'
 export { quoteFare } from './fare/quote.ts'
 
 export { allowedEvents, FINAL_STATUSES, nextStatus, type Actor, type RideEvent, type RideStatus, type TransitionResult } from './lifecycle/lifecycle.ts'
+
+export type { TodaLine, TodaMatch, Zone } from './toda/types.ts'
+export { MATCH } from './toda/constants.ts'
+export { matchToda } from './toda/match.ts'
+export { driverZone } from './toda/driver-zone.ts'
