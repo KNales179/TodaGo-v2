@@ -1,4 +1,4 @@
-# TODA-GO rules spec (stages 0 and 1)
+# TODA-GO rules spec (stages 0 to 2)
 
 Date: 2026-12-14. Design: `docs/rebuild-plan/index.html` (published at https://claude.ai/artifact/1yqmJVitxQQ286chzxmAkG). This file pins the exact rules that `packages/core` implements and tests. Values marked **(kept)** come from the old backend (`Backend/toda-go-backend`, read-only keepsake). Values marked **(new)** are decisions made for the rebuild; each one says why.
 
@@ -153,11 +153,150 @@ States: `requested`, `assigned`, `arrived`, `on_trip`, `awaiting_payment`, `comp
 - Location: `C:\Users\sinum\Desktop\Projects\toda-go\todago\`, a new git repository. Commit locally only; the user pushes.
 - The old repos under `Backend/`, `Frontend/` and `WebAdmin/` are never modified.
 - Stack:
-  - pnpm (via corepack) workspaces + Turborepo
+  - pnpm workspaces with `pnpm -r` scripts (Turborepo dropped in stage 0: Windows Application Control blocks its binary)
   - TypeScript strict, Vitest, Node 24
   - `apps/api`: Express 5
   - `apps/admin`: Vite + React + Tailwind 4
   - `apps/mobile`: Expo, latest stable SDK, with NativeWind
   - `packages/core`: pure TypeScript, consumed as source
   - `packages/config`: shared tsconfig and brand tokens
-  - `packages/contracts`: added in stage 2, when the first API schema exists
+  - `packages/contracts`: Zod schemas for every API request and response, added in stage 2
+
+## 10. Town pack on the phone (stage 2)
+
+The phone downloads Lucena once and then routes, searches, quotes and draws the map by itself. The server is only needed for what is live. The download code is Sakto's `src/pack/store.ts`, with two parts made pluggable so it runs on React Native and in tests:
+
+- **Storage** is a `PackStorage` with two areas, `live` and `staging`, each holding files by name. Sakto used the browser's Cache Storage; the phone will use Expo's file system (stage 4); tests use memory.
+- **Hashing** is a `sha256Hex(bytes)` function passed in. Sakto used WebCrypto, which Hermes lacks; the phone will use `expo-crypto`; tests use `node:crypto`.
+
+Kept from Sakto, unchanged:
+
+- Every file downloads into `staging` and is checked against its `bytes` and `sha256` in `manifest.json`. One failed check throws `<name> failed its check`, and the installed pack is left alone.
+- When all files pass, they are copied into `live` with the manifest written last, so a dropped signal never leaves half a pack.
+- `staging` is cleared before and after every download.
+- Progress is reported from 0 to 1, and each file is reported once it has passed its check.
+- An update is found only when the version or any file hash differs.
+- Requests add `?fresh=<tag>` so no cache serves an old file.
+
+The API serves the pack at `/packs/lucena/*`. `manifest.json` is sent with `Cache-Control: no-cache`; other files are immutable for a day. `GET /v1/sync` returns the town pack version, the TODA pack version and the fare config version in one small response. The app uses it on every open to download only what changed.
+
+## 11. Trip planning (stage 2)
+
+This is Sakto's `router.worker.ts` request logic and its `trip/plan.ts` and `trip/track.ts`, ported into `packages/core` unchanged except that the worker messaging is dropped (the phone calls it directly).
+
+- `loadPack({ roadsBin, boundary, roadNames })` decodes the pack once.
+- `planTrip(pack, from, to)` returns one of:
+  - `outside`: either end is outside the Lucena boundary
+  - `no-road`: no road near either end
+  - `no-route`
+  - `route`, with `options`: the usual route first, then up to 2 alternatives, each `{ distanceM, coords, via }`, where `via` is the street that sets it apart
+- Routing follows the tricycle rules built into the pack:
+  - National highways cost more, so the usual route avoids them where a local road is reasonable.
+  - The pickup snaps to where a tricycle would stop (the nearest pickup road, unless the person is in a village).
+  - The drop-off snaps to the nearest road.
+- `quoteTrip(pack, from, to, fare)` plans the trip and prices every option with `quoteFare`. It returns `{ ok: true, options: [{ route, quote }] }`, with the usual route first, or `{ ok: false, error }`, where the error is `outside`, `no_road`, `no_route`, `invalid_distance` or `invalid_party_size`.
+- `legRoute(pack, from, to)` gives the road actually driven between two GPS fixes, by distance only. It falls back to the straight line when no road is within 60 m or the road route is longer than 3 × straight + 150 m.
+- `PlanWatch`: a fix more than 75 m from the planned route, twice in a row after joining it, means the ride left the plan.
+- `TripTracker` and `classifyFix` measure a walk-in ride. They keep fixes with accuracy ≤ 35 m, drop jumps faster than 22 m/s and wobble smaller than both accuracies (minimum 8 m), and join kept fixes with `legRoute`.
+
+## 12. API foundations (stage 2)
+
+**Shape**
+- Every route is under `/v1`, except `/health` and `/packs`.
+- Request bodies are validated with Zod schemas from `packages/contracts`.
+- Responses use fixed output shapes, never raw database records.
+- Errors are `{ error: <code> }`, with `issues` added for `validation_failed`.
+
+| HTTP | Error codes |
+|---|---|
+| 400 | `validation_failed`, `invalid_json` |
+| 401 | `unauthenticated`, `bad_credentials`, `bad_code`, `code_expired`, `too_many_tries`, `refresh_invalid`, `refresh_reused`, `mfa_invalid` |
+| 403 | `forbidden`, `account_suspended`, `account_banned`, `email_unverified` |
+| 404 | `not_found` |
+| 409 | `email_taken`, `already_member`, `conflict` |
+| 429 | `too_many_requests`, `resend_too_soon` |
+| 500 | `internal` (no stack trace) |
+
+**Rules (who may call a route)**
+- Every route is declared with a rule: `public`, or a list of roles from `passenger`, `driver`, `president`, `admin`, `superAdmin`.
+- A route declared without a rule, or any Express route not declared through the registry, throws `unruled_route: <METHOD> <path>` at startup.
+- Rule checks:
+  - A missing or invalid access token gives 401.
+  - The wrong role gives 403.
+  - `superAdmin` passes every `admin` rule.
+  - `president` is held by a driver whose profile has `isPresident`, and it passes `driver` rules too.
+- The account is loaded on every request, so a ban or suspension applies at once:
+  - `banned` gives `account_banned`.
+  - `suspended` with `suspendedUntil` in the future gives `account_suspended`.
+  - A suspension that has ended counts as active.
+- Ownership ("is this your record?") is checked in the service, never by the rule.
+
+**Accounts**
+- One `Account` per person: `email` (trimmed, lowercased, unique), `passwordHash`, `roles[]`, `status` (`active` | `suspended` | `banned`), `suspendedUntil`, `emailVerified`, `totp` (admins only).
+- Passwords are 8–128 characters. They are hashed with Node's `scrypt` (N=16384, r=8, p=1, 16-byte salt, 64-byte key), stored as `scrypt$<salt b64>$<hash b64>`, and compared in constant time. (new: avoids native bcrypt and argon2 binaries, which Windows Application Control may block.)
+- Register (`POST /v1/auth/register`) creates a passenger or a driver with their profile. A new account cannot log in to booking routes until the email is verified (`email_unverified`), but it can verify, resend and read `/v1/me`.
+- Phone numbers are accepted as `09XXXXXXXXX` or `+639XXXXXXXXX` and stored as `+639XXXXXXXXX`.
+
+**Tokens**
+- The access token is a JWT (HS256, `jose`) that lasts 15 minutes. Claims: `sub` (account id) and `roles`. The secret is `JWT_SECRET`, at least 32 characters.
+- The refresh token is 32 random bytes (base64url), stored only as a SHA-256 hash with `familyId` and `expiresAt` (30 days).
+- Refresh rotates: the old token is marked used and a new one in the same family is issued.
+- Presenting a used token revokes its whole family (`refresh_reused`).
+- Logout revokes the presented token's family. A ban, a suspension or a password reset revokes all of the account's tokens.
+
+**Email codes (kept: 6 digits, 10 minutes, 60 s resend cooldown)**
+- Codes come from `crypto.randomInt`, are 6 digits, and have a purpose: `verify_email` or `reset_password`.
+- Each is stored as an HMAC-SHA256 with `CODE_SECRET` over `purpose:accountId:code`. It allows 5 tries and lasts 10 minutes, and a new code replaces the old one.
+- Resending within 60 s gives `resend_too_soon` (429).
+- Wrong codes give `bad_code`. The 6th try gives `too_many_tries`, and the code is deleted.
+- Mail goes through Brevo when `BREVO_API_KEY` is set, otherwise it prints to the console. When `DEMO_MODE=true`, the response also carries `demoCode`, so codes show on screen.
+- Forgot password always answers 200, even for an unknown email.
+- A verified reset code returns a one-time `resetToken` (random, stored hashed, 15 minutes). `POST /v1/auth/reset-password` needs that token and the new password.
+
+**Admin two-step login (kept: TOTP, window 1; new: required for every admin, not just the super admin)**
+- An admin login with a correct password returns `{ mfa: 'verify' | 'setup', mfaToken }`. The `mfaToken` is a 5-minute JWT with purpose `mfa`. `setup` also returns `secret` (base32, 20 bytes) and `otpauthUrl` (issuer `TODA-GO`).
+- `POST /v1/auth/mfa { mfaToken, code }` checks an RFC 6238 TOTP code (SHA-1, 6 digits, 30 s steps, ±1 step) and returns the tokens. On setup, it saves the secret.
+- The TOTP code is our own (no library) and is tested against the RFC 6238 test vectors.
+- The first super admin is created by `pnpm --filter @todago/api create:superadmin <email> <password>`. Only a super admin can create admins.
+
+**Rate limits**
+- Login: 10 tries per 15 minutes per IP and email.
+- Code sends: the 60 s cooldown per account, plus 20 per hour per IP.
+
+**Profiles**
+- `PassengerProfile`: `name`, `phone`, `emergencyContact?`, `discount: { kind, status: 'none' | 'pending' | 'approved' | 'rejected', validUntil? }`.
+- `DriverProfile`: `name`, `phone`, `licenseNo`, `plate`, `trikeColor`, `capacity` (4 | 6), `todaId?`, `isPresident`, `verification: { status: 'pending' | 'approved' | 'rejected', reviewedBy?, note? }`, `payout: { gcashNumber? }`.
+- `GET /v1/me` returns the account and its profile.
+- `PATCH /v1/me` edits the name, phone, emergency contact, trike colour and payout. It never edits roles, status, verification, discount status, `todaId` or `isPresident`.
+- `POST /v1/me/discount { kind, validUntil }` sets the discount to pending. An admin approves or rejects it.
+- An admin approves or rejects a driver's verification.
+- An admin sets an account's status (`active`, `suspended` with `until`, `banned`) with a required reason.
+- Every admin action writes an `AuditLog { actorId, action, targetType, targetId, details, at }`.
+- ID photos and selfies (Cloudinary) come in stage 3, when the Cloudinary account exists.
+
+**TODAs**
+- `Toda`: `name` (unique), `terminal` (GeoJSON Point), `zoneRadiusM` (0 means 100), `barangay`, `active`.
+- `TodaLine`: `todaId`, `name`, `path` (LineString, at least 2 points), `stops[]` (`{ name, point }`), `isMain`.
+- Points must be finite with lng in [-180, 180] and lat in [-90, 90], or the request gets `validation_failed`.
+- Anyone may read TODAs. Admins create and edit TODAs and lines, and appoint a president, who must be a member driver.
+- A president, for their own TODA only, invites a driver who has no TODA. The driver accepts the invite to join (decided: an invite, not pulling a driver in).
+- `GET /v1/todas/pack` returns `{ version, todas: TodaLine[] (core shape), fares }`, so the phone matches TODAs offline. `version` goes up by one on every TODA or line edit.
+
+**Fares**
+- `FareConfig` is versioned: `version`, `regular`, `special`, `discounts`, `effectiveFrom`, `createdBy`. Old versions are kept.
+- When none exists, version 1 is seeded from core's `DEFAULT_FARE_CONFIG`.
+- `GET /v1/fares/current` is public. An admin posts a new version.
+- Validation: money and kilometres must be finite and ≥ 0, `baseKm` > 0, and the discount percent an integer from 0 to 100.
+
+**Live connection (Socket.IO)**
+- A socket connects with `auth: { token }` (the access token). Invalid tokens and banned or suspended accounts are refused with `unauthenticated`, `account_banned` or `account_suspended`.
+- A connected socket joins the rooms `account:<id>` and `role:<role>` for each of its roles.
+- `emitToAccount(id, event, data)` sends to one person.
+- Banning or suspending an account disconnects its sockets.
+
+**Settings (`apps/api/.env`)**
+- `PORT`: empty or missing means 4000.
+- `MONGODB_URI`, `JWT_SECRET`, `CODE_SECRET`, `BREVO_API_KEY`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME`, `DEMO_MODE`, `PACKS_DIR` (default `../../packs`), `CORS_ORIGINS`.
+- A missing required setting stops startup with its name.
+
+**Background jobs:** none is needed in stage 2 (expired codes, reset tokens and refresh tokens are removed by MongoDB TTL indexes). The job runner arrives in stage 3 with dispatch timers.
