@@ -14,6 +14,9 @@ import { stopRoutes } from './modules/drivers/stops.routes.ts'
 import { paymentRoutes } from './modules/payments/payments.routes.ts'
 import { walkInRoutes } from './modules/walkins/walkins.routes.ts'
 import { chatRoutes } from './modules/chat/chat.routes.ts'
+import { appealRoutes } from './modules/moderation/appeals.routes.ts'
+import { ratingRoutes } from './modules/moderation/ratings.routes.ts'
+import { reportRoutes } from './modules/moderation/reports.routes.ts'
 import { driverRoutes } from './modules/drivers/drivers.routes.ts'
 import { fareRoutes } from './modules/fares/fares.routes.ts'
 import { mountPacks, syncRoutes } from './modules/sync/sync.routes.ts'
@@ -49,6 +52,9 @@ function addModules(registry: Registry, deps: AppDeps): void {
   paymentRoutes(registry, deps)
   walkInRoutes(registry, deps)
   chatRoutes(registry, deps)
+  reportRoutes(registry, deps)
+  appealRoutes(registry, deps)
+  ratingRoutes(registry, deps)
   syncRoutes(registry, deps)
 }
 

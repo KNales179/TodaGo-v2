@@ -44,6 +44,8 @@ const driverSchema = new mongoose.Schema(
       ),
       default: () => ({}),
     },
+    /** Passenger ratings: shown as sum / count (spec §13), changed with one $inc. */
+    rating: { type: new mongoose.Schema({ sum: { type: Number, default: 0 }, count: { type: Number, default: 0 } }, { _id: false }), default: () => ({}) },
     payout: {
       type: new mongoose.Schema({ gcashNumber: { type: String, default: null }, pendingGcash: { type: String, default: null } }, { _id: false }),
       default: () => ({}),

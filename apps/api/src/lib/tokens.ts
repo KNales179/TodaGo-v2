@@ -6,6 +6,7 @@ import type { Config } from '../config.ts'
 
 const ACCESS_S = 15 * 60
 const MFA_S = 5 * 60
+const APPEAL_S = 30 * 60
 type Keyed = Pick<Config, 'jwtSecret'>
 const key = (cfg: Keyed) => new TextEncoder().encode(cfg.jwtSecret)
 const secs = (d: Date) => Math.floor(d.getTime() / 1000)
@@ -44,6 +45,14 @@ export async function verifyMfa(cfg: Keyed, token: string, now: Date): Promise<{
   const p = await verify(cfg, token, now)
   if (!p || p.purpose !== 'mfa' || typeof p.sub !== 'string') return null
   return typeof p.secret === 'string' ? { sub: p.sub, secret: p.secret } : { sub: p.sub }
+}
+
+/** Lets a banned or suspended account file and read its appeal, and nothing else (spec §13). */
+export const signAppeal = (cfg: Keyed, accountId: string, now: Date) => sign(cfg, { purpose: 'appeal' }, accountId, now, APPEAL_S)
+
+export async function verifyAppeal(cfg: Keyed, token: string, now: Date): Promise<string | null> {
+  const p = await verify(cfg, token, now)
+  return p && p.purpose === 'appeal' && typeof p.sub === 'string' ? p.sub : null
 }
 
 export const newOpaqueToken = () => randomBytes(32).toString('base64url')

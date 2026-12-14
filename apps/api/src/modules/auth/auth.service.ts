@@ -3,10 +3,10 @@ import type { RegisterBody, Role, TokensOut } from '@todago/contracts'
 import type { Types } from 'mongoose'
 import { randomUUID } from 'node:crypto'
 import type { AppDeps } from '../../deps.ts'
-import { fail } from '../../lib/errors.ts'
+import { ApiError, fail } from '../../lib/errors.ts'
 import { hashPassword, verifyPassword } from '../../lib/password.ts'
-import { newOpaqueToken, sha256, signAccess } from '../../lib/tokens.ts'
-import { Account, assertActive, toAccountOut, type AccountDoc } from '../accounts/account.model.ts'
+import { newOpaqueToken, sha256, signAccess, signAppeal } from '../../lib/tokens.ts'
+import { Account, assertActive, isAdmin, toAccountOut, type AccountDoc } from '../accounts/account.model.ts'
 import { DriverProfile, PassengerProfile } from '../accounts/profiles.model.ts'
 import { checkCode, issueResetToken, sendCode, useResetToken } from './codes.service.ts'
 import { RefreshToken } from './token.models.ts'
@@ -60,7 +60,15 @@ export async function checkPassword(deps: AppDeps, email: string, password: stri
     fail(401, 'bad_credentials')
   }
   if (!(await verifyPassword(password, account.passwordHash))) fail(401, 'bad_credentials')
-  assertActive(account, deps.now())
+  try {
+    assertActive(account, deps.now())
+  } catch (err) {
+    // The right password on a restricted account: say why, and (passengers and drivers) hand over an appeal token.
+    if (err instanceof ApiError && !isAdmin(account.roles)) {
+      err.extra = { ...err.extra, reason: account.statusReason ?? null, appealToken: await signAppeal(deps.config, String(account._id), deps.now()) }
+    }
+    throw err
+  }
   return account
 }
 

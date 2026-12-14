@@ -62,3 +62,17 @@ export async function book(http: Http, auth: Record<string, string>, opts: { quo
   const q = await quote(http, auth, opts.quote)
   return http.post('/v1/bookings').set(auth).send({ quoteId: q.quoteId, optionIndex: 0, payment: 'cash', ...opts.book })
 }
+
+/** A ride booked by a new passenger and accepted by `driver` (who must be online near the centre). */
+export async function acceptedRide(deps: AppDeps, http: Http & { get: (path: string) => import('supertest').Test }, driver: { auth: Record<string, string> }) {
+  const p = await seedAccount(deps, 'passenger')
+  const res = await book(http, p.auth)
+  const id = res.body.booking.id as string
+  await http.post(`/v1/bookings/${id}/accept`).set(driver.auth).expect(200)
+  return { p, id }
+}
+
+/** Drives an accepted ride to completed. */
+export async function completeRide(http: Http, driver: { auth: Record<string, string> }, id: string) {
+  for (const event of ['arrive', 'board', 'drop_off', 'confirm_paid']) await http.post(`/v1/bookings/${id}/progress`).set(driver.auth).send({ event }).expect(200)
+}

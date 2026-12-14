@@ -10,6 +10,8 @@ const schema = new mongoose.Schema(
     roles: { type: [String], required: true },
     status: { type: String, enum: ['active', 'suspended', 'banned'], default: 'active' },
     suspendedUntil: { type: Date, default: null },
+    /** Why the account was banned or suspended; shown on the restricted screen and copied into an appeal. */
+    statusReason: { type: String, default: null },
     emailVerified: { type: Boolean, default: false },
     /** Base32 authenticator secret, admins only, set once two-step setup is confirmed. */
     totpSecret: { type: String, default: null },

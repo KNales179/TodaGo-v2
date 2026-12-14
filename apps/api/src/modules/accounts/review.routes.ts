@@ -88,7 +88,7 @@ export function reviewRoutes(r: Registry, deps: AppDeps): void {
       if (isAdmin(target.roles) && !account!.roles.includes('superAdmin')) fail(403, 'forbidden')
       const updated = await Account.findByIdAndUpdate(
         id,
-        { status: body.status, suspendedUntil: body.status === 'suspended' ? body.until : null },
+        { status: body.status, suspendedUntil: body.status === 'suspended' ? body.until : null, statusReason: body.status === 'active' ? null : body.reason },
         { new: true },
       ).lean<AccountDoc>()
       if (body.status !== 'active') {
