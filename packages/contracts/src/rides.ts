@@ -30,3 +30,18 @@ export interface QuoteOut {
   zone: Zone
   options: QuoteOptionOut[]
 }
+
+export const OnlineBody = z.object({ online: z.boolean() })
+/** A GPS fix from the driver's phone. */
+export const FixBody = z.object({ point: LngLatSchema, accuracyM: z.number().finite().min(0).max(5000) })
+export type FixBody = z.infer<typeof FixBody>
+
+export interface DriverStateOut {
+  online: boolean
+  lastSeenAt: string | null
+  point: LngLat | null
+  zoneTodaId: string | null
+  capacityTotal: 4 | 6
+  capacityUsed: number
+  soloBookingId: string | null
+}
