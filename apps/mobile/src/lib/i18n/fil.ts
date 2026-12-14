@@ -168,6 +168,7 @@ export const fil: Record<MsgKey, string> = {
   'drv.rides': '{n} sakay',
   'drv.cash': 'Cash',
   'drv.gcash': 'GCash',
+  'drv.capacity': '{n} upuan',
   'drv.locationNeeded': 'I-on ang location para mag-online.',
 
   'nav.home': 'Home',

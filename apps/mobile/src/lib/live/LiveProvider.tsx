@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics'
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { api, keys, queryClient, session } from '../app.ts'
 import { apiBase } from '../env.ts'
+import { registerPush } from '../push.ts'
 import { appendMessage, dropOffer, mergeOffers, newerBooking, upsertActive } from './patches.ts'
 import { connectLive, type Live } from './socket.ts'
 
@@ -26,6 +27,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!token) return
+    void registerPush()
     const live = connectLive(apiBase(), token, {
       rideUpdated: (b) => {
         applyRide(b)

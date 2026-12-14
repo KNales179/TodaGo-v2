@@ -173,6 +173,7 @@ export const en = {
   'drv.rides': '{n} rides',
   'drv.cash': 'Cash',
   'drv.gcash': 'GCash',
+  'drv.capacity': '{n} seats',
   'drv.locationNeeded': 'Turn on location to go online.',
 
   // History, chat, profile
