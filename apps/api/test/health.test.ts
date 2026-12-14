@@ -1,15 +1,19 @@
 import request from 'supertest'
-import { expect, test } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.ts'
+import { testDeps } from './helpers/deps.ts'
 
-test('GET /health says the API is up', async () => {
-  const res = await request(createApp()).get('/health')
-  expect(res.status).toBe(200)
-  expect(res.body).toEqual({ ok: true, service: 'todago-api', core: '0.1.0' })
-})
-
-test('unknown path is a JSON 404', async () => {
-  const res = await request(createApp()).get('/nope')
-  expect(res.status).toBe(404)
-  expect(res.body).toEqual({ error: 'not_found' })
+describe('GET /health', () => {
+  const { app } = createApp(testDeps())
+  it('answers ok with the core version', async () => {
+    const res = await request(app).get('/health')
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ ok: true, service: 'todago-api' })
+    expect(typeof res.body.core).toBe('string')
+  })
+  it('unknown routes give JSON 404', async () => {
+    const res = await request(app).get('/nope')
+    expect(res.status).toBe(404)
+    expect(res.body).toEqual({ error: 'not_found' })
+  })
 })

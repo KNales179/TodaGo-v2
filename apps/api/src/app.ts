@@ -1,19 +1,37 @@
 import { CORE_VERSION } from '@todago/core'
 import express from 'express'
+import type { AppDeps } from './deps.ts'
+import { cors } from './lib/cors.ts'
+import { errorHandler } from './lib/errors.ts'
+import { Registry } from './lib/rules.ts'
 
-/** The Express app without a listening socket, so tests can mount it. */
-export function createApp(): express.Express {
-  const app = express()
-  app.use(express.json())
-
-  // Called by the Render keep-awake pinger and by the apps on open.
-  app.get('/health', (_req, res) => {
-    res.json({ ok: true, service: 'todago-api', core: CORE_VERSION })
+/** Every feature module adds its routes here. */
+function addModules(registry: Registry): void {
+  registry.add({
+    method: 'get',
+    path: '/health',
+    rule: 'public',
+    // Called by the Render keep-awake pinger and by the apps on open.
+    handler: () => ({ ok: true, service: 'todago-api', core: CORE_VERSION }),
   })
+}
+
+/** The Express app without a listening socket, so tests can mount it. `extra` adds test-only routes. */
+export function createApp(deps: AppDeps, extra?: (registry: Registry) => void): { app: express.Express; registry: Registry } {
+  const app = express()
+  app.disable('x-powered-by')
+  app.set('trust proxy', 1) // Render sits behind one proxy; rate limits key on the real client IP.
+  app.use(cors(deps.config.corsOrigins))
+  app.use(express.json({ limit: '1mb' }))
+
+  const registry = new Registry()
+  addModules(registry)
+  extra?.(registry)
+  registry.mount(app, deps)
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'not_found' })
   })
-
-  return app
+  app.use(errorHandler)
+  return { app, registry }
 }
