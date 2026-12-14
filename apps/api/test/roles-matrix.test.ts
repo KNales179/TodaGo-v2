@@ -35,8 +35,13 @@ describe('every route as every role', () => {
         let req = t.http[route.method as 'get' | 'post' | 'put' | 'patch' | 'delete'](path)
         if (caller !== 'none') req = req.set((await seedAccount(t.deps, caller)).auth)
         const res = route.method === 'get' || route.method === 'delete' ? await req : await req.send({})
-        if (allow) expect([401, 403], `${res.status} ${JSON.stringify(res.body)}`).not.toContain(res.status)
-        else expect(res.status).toBe(caller === 'none' ? 401 : 403)
+        // The rule's own refusals are `unauthenticated` and `forbidden`; any other answer (even a 403 such as
+        // driver_unverified) means the caller got past the rule and a business check answered.
+        if (allow) expect(['unauthenticated', 'forbidden'], `${res.status} ${JSON.stringify(res.body)}`).not.toContain(res.body?.error)
+        else {
+          expect(res.status).toBe(caller === 'none' ? 401 : 403)
+          expect(res.body.error).toBe(caller === 'none' ? 'unauthenticated' : 'forbidden')
+        }
       })
     }
   }
