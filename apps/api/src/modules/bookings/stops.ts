@@ -14,6 +14,7 @@ const ll = (p: number[]) => [p[0]!, p[1]!] as LngLat
 
 afterTransition.push(async (deps, _before, after, event) => {
   const kind = event === 'board' ? 'pickup' : event === 'drop_off' ? 'dropoff' : null
+  if (event === 'confirm_paid') await Booking.updateOne({ _id: after._id }, { 'payment.confirmedAt': deps.now() })
   if (kind) await Booking.updateOne({ _id: after._id }, { $set: { 'stops.$[s].doneAt': deps.now() } }, { arrayFilters: [{ 's.kind': kind, 's.doneAt': null }] })
 })
 

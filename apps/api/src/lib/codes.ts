@@ -2,7 +2,7 @@
 import { createHmac, randomInt } from 'node:crypto'
 import type { Config } from '../config.ts'
 
-export type CodePurpose = 'verify_email' | 'reset_password'
+export type CodePurpose = 'verify_email' | 'reset_password' | 'change_payout'
 
 export const newEmailCode = () => String(randomInt(0, 1_000_000)).padStart(6, '0')
 

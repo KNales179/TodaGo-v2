@@ -57,7 +57,6 @@ export async function patchMe(accountId: string, body: PatchMeBody): Promise<MeO
   if (body.emergencyContact !== undefined) passenger.emergencyContact = body.emergencyContact
   const driver: Record<string, unknown> = { ...shared }
   if (body.trikeColor !== undefined) driver.trikeColor = body.trikeColor
-  if (body.payout !== undefined) driver['payout.gcashNumber'] = body.payout.gcashNumber
   await Promise.all([
     Object.keys(passenger).length ? PassengerProfile.updateOne({ accountId }, { $set: passenger }) : null,
     Object.keys(driver).length ? DriverProfile.updateOne({ accountId }, { $set: driver }) : null,

@@ -15,7 +15,7 @@ export const RefreshToken = mongoose.model('RefreshToken', refreshSchema)
 /** An email code (verify_email, reset_password) or a reset token (reset_token): one per account and purpose. */
 const codeSchema = new mongoose.Schema({
   accountId: { type: mongoose.Schema.Types.ObjectId, ref: 'Account', required: true },
-  purpose: { type: String, enum: ['verify_email', 'reset_password', 'reset_token'], required: true },
+  purpose: { type: String, enum: ['verify_email', 'reset_password', 'change_payout', 'reset_token'], required: true },
   hash: { type: String, required: true },
   tries: { type: Number, default: 0 },
   sentAt: { type: Date, required: true },

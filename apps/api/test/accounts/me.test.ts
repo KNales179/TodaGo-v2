@@ -62,11 +62,12 @@ describe('/v1/me', () => {
     expect(driver!.trikeColor).toBe('green')
   })
 
-  it('a driver sets a GCash number for payouts', async () => {
+  it('PATCH /v1/me no longer changes the GCash number (stage 3: it needs an email code)', async () => {
     const t = makeTestApp()
     const d = await seedAccount(t.deps, 'driver')
     const res = await t.http.patch('/v1/me').set(d.auth).send({ payout: { gcashNumber: '09175550000' } })
-    expect(res.body.driver.payout).toEqual({ gcashNumber: '+639175550000' })
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe('validation_failed')
   })
 
   it('discount request becomes pending', async () => {

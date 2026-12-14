@@ -44,7 +44,10 @@ const driverSchema = new mongoose.Schema(
       ),
       default: () => ({}),
     },
-    payout: { type: new mongoose.Schema({ gcashNumber: { type: String, default: null } }, { _id: false }), default: () => ({}) },
+    payout: {
+      type: new mongoose.Schema({ gcashNumber: { type: String, default: null }, pendingGcash: { type: String, default: null } }, { _id: false }),
+      default: () => ({}),
+    },
   },
   { timestamps: true },
 )

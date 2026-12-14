@@ -11,9 +11,18 @@ export const PatchMeBody = z.object({
   phone: PhoneSchema.optional(),
   emergencyContact: z.object({ name: NameSchema, phone: PhoneSchema }).nullable().optional(),
   trikeColor: z.string().trim().min(1).max(30).optional(),
-  payout: z.object({ gcashNumber: PhoneSchema.nullable() }).optional(),
+  /** Stage 3: the GCash number changes only through POST /v1/me/payout and an email code. */
+  payout: z.never({ error: 'Change the GCash number with POST /v1/me/payout' }).optional(),
 })
 export type PatchMeBody = z.infer<typeof PatchMeBody>
+
+export const PayoutBody = z.object({ gcashNumber: PhoneSchema })
+export const CodeOnlyBody = z.object({ code: z.string().trim().regex(/^\d{6}$/, 'A 6-digit code') })
+
+export interface EarningsOut {
+  days: { day: string; rides: number; total: number }[]
+  total: number
+}
 
 export const DiscountBody = z.object({ kind: z.enum(DISCOUNT_KINDS), validUntil: z.coerce.date() })
 export const DecisionBody = z.object({ decision: z.enum(['approved', 'rejected']), note: z.string().trim().max(500).optional() })

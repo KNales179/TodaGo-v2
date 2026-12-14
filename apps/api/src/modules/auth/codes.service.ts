@@ -14,10 +14,13 @@ export const RESET_TOKEN_LIFE_MS = 15 * 60_000
 const SUBJECT: Record<CodePurpose, string> = {
   verify_email: 'Your TODA-GO sign-up code',
   reset_password: 'Your TODA-GO password reset code',
+  change_payout: 'Your TODA-GO GCash change code',
 }
 const BODY: Record<CodePurpose, (code: string) => string> = {
   verify_email: (c) => `Your TODA-GO code is ${c}. It expires in 10 minutes.`,
   reset_password: (c) => `Your TODA-GO password reset code is ${c}. It expires in 10 minutes. If you didn't ask for it, ignore this email.`,
+  change_payout: (c) =>
+    `Your TODA-GO code to change your GCash number is ${c}. It expires in 10 minutes. If you didn't ask for it, change your password now.`,
 }
 
 /** Sends a new code (replacing any old one) and returns it, so demo mode can show it on screen. */
