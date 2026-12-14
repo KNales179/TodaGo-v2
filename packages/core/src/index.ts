@@ -36,3 +36,19 @@ export { routeOptions, type RouteOption } from './routing/options.ts'
 export { buildSearch, normalize, type Place, type PlaceSearch } from './search/places.ts'
 export { categoryOf, categoryLabel, CATEGORIES, type Category, type Group } from './places/categories.ts'
 export { loadPack, quoteTrip, type LoadedPack, type TripQuoteResult } from './trip/quote-trip.ts'
+
+// The town pack on the device (download, check, staged swap), ported from Sakto.
+export {
+  checkUpdate,
+  deletePack,
+  downloadPack,
+  fetchManifest,
+  FRESH,
+  installedPack,
+  packBytes,
+  readPackFile,
+  type PackArea,
+  type PackDeps,
+  type PackManifest,
+  type PackStorage,
+} from './pack/store.ts'
