@@ -114,3 +114,21 @@ export interface BookingEventOut {
   reason: string | null
   at: string
 }
+
+/** A ride offered to one driver. */
+export interface OfferOut {
+  bookingId: string
+  kind: BookingType
+  partySize: number
+  /** Seats this ride takes on this driver's trike. */
+  seats: number
+  pickup: Place
+  dropoff: Place
+  distanceM: number
+  fareTotal: number
+  payment: 'cash' | 'gcash'
+  todaId: string | null
+  zone: Zone
+  /** When the ride expires if nobody accepts. */
+  expiresAt: string
+}
