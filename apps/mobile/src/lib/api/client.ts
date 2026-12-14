@@ -19,6 +19,7 @@ import type {
   SignOut,
   StopOut,
   SyncOut,
+  TodaOut,
   TokensOut,
 } from '@todago/contracts'
 import type { Session } from './session.ts'
@@ -39,6 +40,7 @@ export function createApi(s: Session) {
   return {
     health: () => s.request<{ ok: boolean }>('GET', '/health', undefined, open),
     sync: () => s.request<SyncOut>('GET', '/v1/sync', undefined, open),
+    todas: () => s.request<{ items: TodaOut[] }>('GET', '/v1/todas', undefined, open),
 
     // Accounts
     register: (b: RegisterBody) => s.request<{ account: AccountOut; codeSent: boolean } & MaybeDemo>('POST', '/v1/auth/register', b, open),
