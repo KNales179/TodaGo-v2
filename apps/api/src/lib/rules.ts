@@ -31,6 +31,8 @@ export interface RouteDef<B = unknown> {
   rule: Rule
   body?: ZodType<B>
   status?: number
+  /** The route works for an account whose email isn't verified yet (its own account pages). */
+  allowUnverified?: boolean
   /** Extra Express middleware run after the rule check (rate limits). */
   before?: ((req: Request, res: Response, next: (err?: unknown) => void) => void)[]
   handler: (ctx: Ctx<B>) => unknown | Promise<unknown>
@@ -54,7 +56,7 @@ export class Registry {
     for (const def of this.defs) {
       const run = async (req: Request, res: Response, next: (err?: unknown) => void) => {
         try {
-          const account = await checkRule(req, def.rule, deps)
+          const account = await checkRule(req, def.rule, deps, { allowUnverified: def.allowUnverified })
           const body = def.body ? def.body.parse(req.body ?? {}) : req.body
           const out = await def.handler({ req, res, body: body as never, params: req.params as Record<string, string>, account, deps })
           if (!res.headersSent) res.status(def.status ?? 200).json(out ?? { ok: true })
