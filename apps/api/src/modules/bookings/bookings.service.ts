@@ -26,11 +26,13 @@ export async function createBooking(deps: AppDeps, passengerId: string, body: Bo
   const option = quote.options[body.optionIndex]
   if (!option) fail(400, 'validation_failed', { issues: [{ path: 'optionIndex', message: 'The quote has no such option' }] })
   if (body.expectTotal !== undefined && body.expectTotal !== option.fare.total) fail(409, 'fare_changed', { quote: toQuoteOut(quote) })
-  if (await Booking.exists({ passengerActive: passengerId })) fail(409, 'active_ride_exists')
-
-  // One atomic claim: a double tap books once.
+  // One atomic claim first: a double tap of the same quote always answers quote_used.
   const claimed = await Quote.findOneAndUpdate({ _id: quote._id, usedAt: null }, { usedAt: now })
   if (!claimed) fail(409, 'quote_used')
+  if (await Booking.exists({ passengerActive: passengerId })) {
+    await Quote.updateOne({ _id: quote._id }, { usedAt: null })
+    fail(409, 'active_ride_exists')
+  }
   let doc
   try {
     doc = await Booking.create({
