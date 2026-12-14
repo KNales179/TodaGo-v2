@@ -62,7 +62,7 @@ export function uploadRoutes(r: Registry, deps: AppDeps): void {
           purpose: d.purpose,
           publicId: d.publicId,
           at: d.at.toISOString(),
-          url: isPrivate(d.purpose) ? signedDeliveryUrl(c, d.publicId) : publicUrl(c, d.publicId),
+          ...(isPrivate(d.purpose) ? signedDeliveryUrl(c, d.publicId, deps.now()) : { url: publicUrl(c, d.publicId), expiresAt: null }),
         })),
       }
     },

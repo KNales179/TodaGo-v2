@@ -16,26 +16,32 @@ const SUBJECT: Record<CodePurpose, string> = {
   reset_password: 'Your TODA-GO password reset code',
   change_payout: 'Your TODA-GO GCash change code',
 }
-const BODY: Record<CodePurpose, (code: string) => string> = {
+const BODY: Record<CodePurpose, (code: string, detail?: string) => string> = {
   verify_email: (c) => `Your TODA-GO code is ${c}. It expires in 10 minutes.`,
   reset_password: (c) => `Your TODA-GO password reset code is ${c}. It expires in 10 minutes. If you didn't ask for it, ignore this email.`,
-  change_payout: (c) =>
-    `Your TODA-GO code to change your GCash number is ${c}. It expires in 10 minutes. If you didn't ask for it, change your password now.`,
+  change_payout: (c, d) =>
+    `Your TODA-GO code to change your GCash number to one ending in ${d ?? '????'} is ${c}. It expires in 10 minutes. If you didn't ask for it, change your password now.`,
 }
 
 /** Sends a new code (replacing any old one) and returns it, so demo mode can show it on screen. */
-export async function sendCode(deps: AppDeps, account: { _id: Types.ObjectId; email: string }, purpose: CodePurpose): Promise<string> {
+/** `bind` ties the code to a value (the new GCash number): checkCode must be given the same value. `detail` goes in the email. */
+export async function sendCode(
+  deps: AppDeps,
+  account: { _id: Types.ObjectId; email: string },
+  purpose: CodePurpose,
+  opts: { bind?: string; detail?: string } = {},
+): Promise<string> {
   const now = deps.now()
   const existing = await OneTimeCode.findOne({ accountId: account._id, purpose })
   if (existing && now.getTime() - existing.sentAt.getTime() < RESEND_COOLDOWN_MS) fail(429, 'resend_too_soon')
   const code = newEmailCode()
   await OneTimeCode.findOneAndUpdate(
     { accountId: account._id, purpose },
-    { hash: hashEmailCode(deps.config, purpose, String(account._id), code), tries: 0, sentAt: now, expiresAt: new Date(now.getTime() + CODE_LIFE_MS) },
+    { hash: hashEmailCode(deps.config, purpose, bound(String(account._id), opts.bind), code), tries: 0, sentAt: now, expiresAt: new Date(now.getTime() + CODE_LIFE_MS) },
     { upsert: true },
   )
   try {
-    await deps.mailer.send(account.email, SUBJECT[purpose], BODY[purpose](code))
+    await deps.mailer.send(account.email, SUBJECT[purpose], BODY[purpose](code, opts.detail))
   } catch (err) {
     // An unsent code must not start the resend cooldown.
     await OneTimeCode.deleteOne({ accountId: account._id, purpose })
@@ -49,11 +55,13 @@ export async function sendCode(deps: AppDeps, account: { _id: Types.ObjectId; em
  * Each try is claimed atomically before the code is compared, so parallel guesses can't exceed MAX_TRIES.
  * An exhausted code stays (answering too_many_tries) until a new code replaces it or it expires.
  */
-export async function checkCode(deps: AppDeps, accountId: Types.ObjectId, purpose: CodePurpose, code: string): Promise<void> {
+const bound = (accountId: string, bind?: string) => (bind ? `${accountId}:${bind}` : accountId)
+
+export async function checkCode(deps: AppDeps, accountId: Types.ObjectId, purpose: CodePurpose, code: string, bind?: string): Promise<void> {
   const doc = await OneTimeCode.findOneAndUpdate({ accountId, purpose, tries: { $lt: MAX_TRIES } }, { $inc: { tries: 1 } }, { new: true })
   if (!doc) fail(401, (await OneTimeCode.exists({ accountId, purpose })) ? 'too_many_tries' : 'bad_code')
   if (doc.expiresAt.getTime() <= deps.now().getTime()) fail(401, 'code_expired')
-  if (doc.hash !== hashEmailCode(deps.config, purpose, String(accountId), code)) fail(401, 'bad_code')
+  if (doc.hash !== hashEmailCode(deps.config, purpose, bound(String(accountId), bind), code)) fail(401, 'bad_code')
   await OneTimeCode.deleteOne({ _id: doc._id, hash: doc.hash })
 }
 

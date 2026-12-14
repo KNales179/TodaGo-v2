@@ -15,10 +15,12 @@ describe('Cloudinary signing', () => {
     )
   })
 
-  it('a delivery link is signed and depends on the secret', () => {
-    const a = signedDeliveryUrl(CLOUD, 'todago/id_photo/x/abc')
-    expect(a).toMatch(/^https:\/\/res\.cloudinary\.com\/todago-demo\/image\/authenticated\/s--[A-Za-z0-9_-]{8}--\/todago\/id_photo\/x\/abc$/)
-    expect(signedDeliveryUrl({ ...CLOUD, apiSecret: 'other' }, 'todago/id_photo/x/abc')).not.toBe(a)
+  it('a private link is signed, depends on the secret, and expires in 10 minutes', () => {
+    const at = new Date('2026-12-14T08:00:00Z')
+    const a = signedDeliveryUrl(CLOUD, 'todago/id_photo/x/abc', at)
+    expect(a.url).toMatch(/^https:\/\/api\.cloudinary\.com\/v1_1\/todago-demo\/image\/download\?/)
+    expect(a.expiresAt).toBe('2026-12-14T08:10:00.000Z')
+    expect(signedDeliveryUrl({ ...CLOUD, apiSecret: 'other' }, 'todago/id_photo/x/abc', at).url).not.toBe(a.url)
   })
 })
 
@@ -58,6 +60,6 @@ describe('uploads', () => {
     const docs = (await t.http.get(`/v1/admin/accounts/${p.id}/documents`).set(admin.auth)).body.items
     expect(docs).toHaveLength(1)
     expect(docs[0]).toMatchObject({ purpose: 'discount_id', publicId: `todago/discount_id/${p.id}/new2` })
-    expect(docs[0].url).toBe(signedDeliveryUrl(CLOUD, `todago/discount_id/${p.id}/new2`))
+    expect(docs[0].url).toBe(signedDeliveryUrl(CLOUD, `todago/discount_id/${p.id}/new2`, t.deps.now()).url)
   })
 })

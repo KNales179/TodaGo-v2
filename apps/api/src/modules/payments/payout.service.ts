@@ -11,7 +11,7 @@ export async function requestPayoutChange(deps: AppDeps, accountId: mongoose.Typ
   if (!account) fail(404, 'not_found')
   const res = await DriverProfile.updateOne({ accountId }, { 'payout.pendingGcash': gcashNumber })
   if (!res.matchedCount) fail(404, 'not_found')
-  const code = await sendCode(deps, account, 'change_payout')
+  const code = await sendCode(deps, account, 'change_payout', { bind: gcashNumber, detail: gcashNumber.slice(-4) })
   return { ok: true, ...(deps.config.demoMode ? { demoCode: code } : {}) }
 }
 
@@ -19,7 +19,8 @@ export async function confirmPayoutChange(deps: AppDeps, accountId: mongoose.Typ
   const profile = await DriverProfile.findOne({ accountId }, { payout: 1 }).lean()
   const pending = profile?.payout?.pendingGcash
   if (!pending) fail(409, 'nothing_pending')
-  await checkCode(deps, accountId, 'change_payout', code)
-  // Applied only if the pending number is still the one the code was sent for.
-  await DriverProfile.updateOne({ accountId, 'payout.pendingGcash': pending }, { 'payout.gcashNumber': pending, 'payout.pendingGcash': null })
+  // The code was hashed with the number it was sent for, so it only confirms that number.
+  await checkCode(deps, accountId, 'change_payout', code, pending)
+  const res = await DriverProfile.updateOne({ accountId, 'payout.pendingGcash': pending }, { 'payout.gcashNumber': pending, 'payout.pendingGcash': null })
+  if (!res.modifiedCount) fail(409, 'conflict')
 }

@@ -17,6 +17,8 @@ const schema = new mongoose.Schema({
   stopOrder: { type: [String], default: [] },
   /** The last accepted fix's time (throttle) — the position is `location`. */
   lastFixAt: { type: Date, default: null },
+  /** When seats last changed; the sweep's seat repair leaves recent changes alone. */
+  seatsChangedAt: { type: Date, default: null },
 })
 schema.index({ location: '2dsphere' })
 export const DriverStateModel = mongoose.model('DriverState', schema)
@@ -34,6 +36,7 @@ export interface DriverStateDoc {
   soloBookingId: mongoose.Types.ObjectId | null
   stopOrder: string[]
   lastFixAt: Date | null
+  seatsChangedAt?: Date | null
 }
 
 export const toDriverStateOut = (s: DriverStateDoc): DriverStateOut => ({

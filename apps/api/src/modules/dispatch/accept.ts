@@ -23,7 +23,7 @@ export async function acceptRide(deps: AppDeps, bookingId: string, driverId: str
   if (b.payment.method === 'gcash' && !gcash) fail(409, 'driver_no_gcash')
 
   const seats = seatsFor(b.kind, b.partySize, state.capacityTotal)
-  if (!(await reserveSeats(driverId, seats, b.kind === 'SOLO', b._id))) fail(409, 'no_seats')
+  if (!(await reserveSeats(driverId, seats, b.kind === 'SOLO', b._id, deps.now()))) fail(409, 'no_seats')
   const after = await Booking.findOneAndUpdate(
     { _id: b._id, status: 'requested', driverId: null },
     // The GCash number is copied now, so a later change can't redirect this ride's payment.
@@ -31,7 +31,7 @@ export async function acceptRide(deps: AppDeps, bookingId: string, driverId: str
     { new: true },
   ).lean<BookingDoc>()
   if (!after) {
-    await releaseSeats(driverId, seats, b._id)
+    await releaseSeats(driverId, seats, b._id, deps.now())
     fail(409, 'offer_gone')
   }
   return finishTransition(deps, b, after, 'accept', { kind: 'driver', id: driverId })

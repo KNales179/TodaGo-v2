@@ -131,5 +131,5 @@ afterTransition.push(async (deps, before, after) => {
   }
   // Leaving a seated status (drop-off, or a cancel after accept): the seats come back once, since only one transition wins.
   const wasSeated = !!before && SEATED_STATUSES.includes(before.status)
-  if (wasSeated && !SEATED_STATUSES.includes(after.status) && after.driverId && after.seats > 0) await releaseSeats(String(after.driverId), after.seats, after._id)
+  if (wasSeated && !SEATED_STATUSES.includes(after.status) && after.driverId && after.seats > 0) await releaseSeats(String(after.driverId), after.seats, after._id, deps.now())
 })

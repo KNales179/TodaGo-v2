@@ -5,6 +5,7 @@ import type { AppDeps } from '../deps.ts'
 import { Booking, type BookingDoc } from '../modules/bookings/booking.model.ts'
 import { transition } from '../modules/bookings/transition.ts'
 import { offerRide } from '../modules/dispatch/dispatch.service.ts'
+import { repairSeats } from '../modules/dispatch/seats.ts'
 import { DriverStateModel } from '../modules/drivers/driver-state.model.ts'
 import { ApiError } from './errors.ts'
 
@@ -41,11 +42,23 @@ async function staleDriversOffline(deps: AppDeps): Promise<number> {
   return res.modifiedCount
 }
 
-export async function runSweep(deps: AppDeps): Promise<{ offered: number; expired: number; offline: number } & Record<string, number>> {
-  const expired = await expireRides(deps)
-  const offered = await offerOpenRides(deps)
-  const offline = await staleDriversOffline(deps)
-  const out: Record<string, number> = { offered, expired, offline }
-  for (const step of sweepSteps) out[step.name] = await step.run(deps)
+/** A step that throws is logged and reported as -1; the rest still run. After a stop, steps are skipped (0). */
+async function step(deps: AppDeps, name: string, run: (deps: AppDeps) => Promise<number>, stopped: () => boolean): Promise<number> {
+  if (stopped()) return 0
+  try {
+    return await run(deps)
+  } catch (err) {
+    console.error(`sweep step ${name} failed`, err)
+    return -1
+  }
+}
+
+export async function runSweep(deps: AppDeps, stopped: () => boolean = () => false): Promise<{ offered: number; expired: number; offline: number } & Record<string, number>> {
+  const out: Record<string, number> = {}
+  out.expired = await step(deps, 'expired', expireRides, stopped)
+  out.offered = await step(deps, 'offered', offerOpenRides, stopped)
+  out.offline = await step(deps, 'offline', staleDriversOffline, stopped)
+  out.seatRepair = await step(deps, 'seatRepair', repairSeats, stopped)
+  for (const s of sweepSteps) out[s.name] = await step(deps, s.name, s.run, stopped)
   return out as { offered: number; expired: number; offline: number } & Record<string, number>
 }

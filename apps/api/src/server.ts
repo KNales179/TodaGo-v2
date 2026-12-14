@@ -21,15 +21,20 @@ export async function start(deps: AppDeps, port = deps.config.port, opts: { swee
   const sweepMs = opts.sweepMs ?? 5000
   if (sweepMs > 0) {
     let running = false
+    let stopped = false
     const timer = setInterval(() => {
       if (running) return // a slow sweep is never overlapped by the next tick
       running = true
-      runSweep(deps)
+      runSweep(deps, () => stopped)
         .catch((err) => console.error('sweep failed', err))
         .finally(() => (running = false))
     }, sweepMs)
     timer.unref()
-    server.on('close', () => clearInterval(timer))
+    // A run already under way skips its remaining steps once the server is closed.
+    server.on('close', () => {
+      stopped = true
+      clearInterval(timer)
+    })
   }
   return server
 }

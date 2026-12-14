@@ -68,11 +68,20 @@ export async function finishTransition(deps: AppDeps, before: BookingDoc | null,
     reason: reason?.trim() || null,
     at: deps.now(),
   })
-  for (const hook of afterTransition) await hook(deps, before, after, event, actor)
+  // The move is already written: a failing side effect is logged (and the sweep repairs seats), never answered as an error.
+  for (const hook of afterTransition) await safely(deps, 'hook', () => hook(deps, before, after, event, actor))
   const fresh = (await Booking.findById(after._id).lean<BookingDoc>()) ?? after
-  await announce(deps, fresh)
-  await notifyFor(deps, fresh, event, actor, reason)
+  await safely(deps, 'announce', () => announce(deps, fresh))
+  await safely(deps, 'notify', () => notifyFor(deps, fresh, event, actor, reason))
   return fresh
+}
+
+async function safely(deps: AppDeps, what: string, fn: () => Promise<unknown>): Promise<void> {
+  try {
+    await fn()
+  } catch (err) {
+    console.error(`after-transition ${what} failed`, err)
+  }
 }
 
 /** Sends `ride:updated` with each side's own view. */
