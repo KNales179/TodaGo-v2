@@ -15,6 +15,8 @@ const schema = new mongoose.Schema(
     totpSecret: { type: String, default: null },
     /** Shown in the admin site and audit log; admins only (passengers and drivers have profiles). */
     displayName: { type: String, default: null },
+    /** Expo push tokens of the account's phones, newest last, at most 5. */
+    pushTokens: { type: [String], default: [] },
   },
   { timestamps: true },
 )

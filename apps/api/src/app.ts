@@ -9,6 +9,7 @@ import { reviewRoutes } from './modules/accounts/review.routes.ts'
 import { authRoutes } from './modules/auth/auth.routes.ts'
 import { fareRoutes } from './modules/fares/fares.routes.ts'
 import { mountPacks, syncRoutes } from './modules/sync/sync.routes.ts'
+import { notificationRoutes } from './modules/notifications/notifications.routes.ts'
 import { scheduleRoutes } from './modules/schedule/schedule.routes.ts'
 import { todaRoutes } from './modules/todas/todas.routes.ts'
 import { adminLogin, mfaRoutes } from './modules/auth/mfa.routes.ts'
@@ -29,6 +30,7 @@ function addModules(registry: Registry, deps: AppDeps): void {
   todaRoutes(registry, deps)
   fareRoutes(registry, deps)
   scheduleRoutes(registry, deps)
+  notificationRoutes(registry, deps)
   syncRoutes(registry, deps)
 }
 

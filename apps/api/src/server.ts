@@ -6,6 +6,7 @@ import type { AppDeps } from './deps.ts'
 import { connectDb } from './lib/db.ts'
 import { mailerFor } from './lib/mailer.ts'
 import { assertAllRuled } from './lib/rules.ts'
+import { expoPush } from './modules/notifications/push.ts'
 import { attachRealtime } from './realtime/socket.ts'
 
 export async function start(deps: AppDeps, port = deps.config.port): Promise<http.Server> {
@@ -21,6 +22,6 @@ export async function start(deps: AppDeps, port = deps.config.port): Promise<htt
 if (import.meta.main) {
   const config = loadConfig(process.env)
   await connectDb(config.mongoUri)
-  const server = await start({ config, mailer: mailerFor(config), now: () => new Date() })
+  const server = await start({ config, mailer: mailerFor(config), push: expoPush(), now: () => new Date() })
   console.log(`todago-api listening on ${JSON.stringify(server.address())}`)
 }

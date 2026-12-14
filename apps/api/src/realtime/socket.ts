@@ -31,14 +31,24 @@ export function attachRealtime(server: http.Server, deps: AppDeps): Realtime {
     }
   })
 
+  // Live sockets per account, so a push is sent only to phones that aren't connected.
+  const liveCount = new Map<string, number>()
   io.on('connection', (socket) => {
-    void socket.join([accountRoom(socket.data.accountId as string), ...(socket.data.roles as Role[]).map(roleRoom)])
+    const id = socket.data.accountId as string
+    void socket.join([accountRoom(id), ...(socket.data.roles as Role[]).map(roleRoom)])
+    liveCount.set(id, (liveCount.get(id) ?? 0) + 1)
+    socket.on('disconnect', () => {
+      const left = (liveCount.get(id) ?? 1) - 1
+      if (left > 0) liveCount.set(id, left)
+      else liveCount.delete(id)
+    })
   })
 
   return {
     emitToAccount: (id, event, data) => void io.to(accountRoom(id)).emit(event, data),
     emitToRole: (role, event, data) => void io.to(roleRoom(role)).emit(event, data),
     disconnectAccount: (id) => void io.in(accountRoom(id)).disconnectSockets(true),
+    isConnected: (id) => liveCount.has(id),
     close: () => new Promise<void>((resolve) => void io.close(() => resolve())),
   }
 }

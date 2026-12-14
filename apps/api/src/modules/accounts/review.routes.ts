@@ -6,6 +6,7 @@ import { audit, recentAudit } from '../../lib/audit.ts'
 import { fail } from '../../lib/errors.ts'
 import type { Registry } from '../../lib/rules.ts'
 import { revokeAll } from '../auth/auth.service.ts'
+import { notify } from '../notifications/notify.ts'
 import { Account, isAdmin, toAccountOut, type AccountDoc } from './account.model.ts'
 import { objectId } from './me.service.ts'
 import { DriverProfile, PassengerProfile } from './profiles.model.ts'
@@ -47,6 +48,7 @@ export function reviewRoutes(r: Registry, deps: AppDeps): void {
       const res = await DriverProfile.updateOne({ accountId: id }, { $set: { verification: { status: body.decision, reviewedBy: account!.id, note: body.note ?? null } } })
       if (!res.matchedCount) fail(404, 'not_found')
       await audit(deps.now(), account!.id, `driver.${body.decision}`, 'account', String(id), body.note ? { note: body.note } : {})
+      await notify(deps, String(id), 'verification_decided', { decision: body.decision, ...(body.note ? { note: body.note } : {}) })
       return { ok: true }
     },
   })
@@ -64,6 +66,7 @@ export function reviewRoutes(r: Registry, deps: AppDeps): void {
       const res = await PassengerProfile.updateOne({ accountId: id, 'discount.status': 'pending' }, { $set: { 'discount.status': body.decision } })
       if (!res.modifiedCount) fail(409, 'conflict')
       await audit(deps.now(), account!.id, `discount.${body.decision}`, 'account', String(id), body.note ? { note: body.note } : {})
+      await notify(deps, String(id), 'discount_decided', { decision: body.decision, ...(body.note ? { note: body.note } : {}) })
       return { ok: true }
     },
   })
