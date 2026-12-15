@@ -10,6 +10,7 @@ import { notify } from '../notifications/notify.ts'
 import { Account, isAdmin, toAccountOut, type AccountDoc } from './account.model.ts'
 import { withSuperAdminGuard } from './admins.service.ts'
 import { objectId } from './me.service.ts'
+import { assertNotDemoLogin } from '../demo/guard.ts'
 import { DriverProfile, PassengerProfile } from './profiles.model.ts'
 
 const ReviewQuery = z.object({ type: z.enum(['drivers', 'discounts']) })
@@ -51,6 +52,7 @@ export function reviewRoutes(r: Registry, deps: AppDeps): void {
     body: DecisionBody,
     handler: async ({ account, params, body }) => {
       const id = objectId(params.accountId)
+      await assertNotDemoLogin(id)
       const res = await DriverProfile.updateOne({ accountId: id }, { $set: { verification: { status: body.decision, reviewedBy: account!.id, note: body.note ?? null } } })
       if (!res.matchedCount) fail(404, 'not_found')
       await audit(deps.now(), account!.id, `driver.${body.decision}`, 'account', String(id), body.note ? { note: body.note } : {})
@@ -68,6 +70,7 @@ export function reviewRoutes(r: Registry, deps: AppDeps): void {
       const id = objectId(params.accountId)
       const profile = await PassengerProfile.findOne({ accountId: id })
       if (!profile) fail(404, 'not_found')
+      await assertNotDemoLogin(id)
       // Only a pending request can be decided, so two admins can't decide the same one differently.
       const res = await PassengerProfile.updateOne({ accountId: id, 'discount.status': 'pending' }, { $set: { 'discount.status': body.decision } })
       if (!res.modifiedCount) fail(409, 'conflict')
@@ -89,6 +92,7 @@ export function reviewRoutes(r: Registry, deps: AppDeps): void {
         fail(400, 'validation_failed', { issues: [{ path: 'until', message: 'The end date must be in the future' }] })
       const target = await Account.findById(id).lean<AccountDoc>()
       if (!target) fail(404, 'not_found')
+      await assertNotDemoLogin(id)
       // Nobody changes their own status; only a super admin changes another admin's.
       if (String(target._id) === account!.id) fail(403, 'forbidden')
       if (isAdmin(target.roles) && !account!.roles.includes('superAdmin')) fail(403, 'forbidden')

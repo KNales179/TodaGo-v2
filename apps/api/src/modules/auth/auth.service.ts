@@ -123,7 +123,8 @@ export async function resendVerify(deps: AppDeps, email: string) {
 /** Always answers ok, so nobody can learn which emails have accounts. */
 export async function forgotPassword(deps: AppDeps, email: string) {
   const account = await Account.findOne({ email }).lean<AccountDoc>()
-  if (!account) return { ok: true }
+  // A demo login's password can't be reset (spec §16); the answer looks the same.
+  if (!account || account.demo) return { ok: true }
   try {
     const code = await sendCode(deps, account, 'reset_password')
     return { ok: true, ...(deps.config.demoMode ? { demoCode: code } : {}) }

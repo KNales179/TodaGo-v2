@@ -5,19 +5,24 @@ import type { AppDeps } from '../../deps.ts'
 import { fail } from '../../lib/errors.ts'
 import type { Registry } from '../../lib/rules.ts'
 import { signMfa, verifyMfa } from '../../lib/tokens.ts'
-import { newTotpSecret, otpauthUrl, verifyTotp } from '../../lib/totp.ts'
+import { newTotpSecret, otpauthUrl, totpCode, verifyTotp } from '../../lib/totp.ts'
 import { Account, assertActive, isAdmin, type AccountDoc } from '../accounts/account.model.ts'
 import { createAdminAccount, withSuperAdminGuard } from '../accounts/admins.service.ts'
 import { audit } from '../../lib/audit.ts'
 import { clientKey, limiter } from './auth.routes.ts'
 import { issueTokens, revokeAll } from './auth.service.ts'
 import { objectId } from '../accounts/me.service.ts'
+import { assertNotDemoLogin } from '../demo/guard.ts'
 
 /** The answer to a correct admin password: never tokens yet, only the second step. */
 export function adminLogin(deps: AppDeps) {
   return async (account: AccountDoc): Promise<MfaOut> => {
     const now = deps.now()
-    if (account.totpSecret) return { mfa: 'verify', mfaToken: await signMfa(deps.config, String(account._id), now) }
+    if (account.totpSecret) {
+      const mfaToken = await signMfa(deps.config, String(account._id), now)
+      // Demo mode shows the demo admin's current code on screen (spec §16).
+      return { mfa: 'verify', mfaToken, ...(deps.config.demoMode && account.demo ? { demoCode: totpCode(account.totpSecret, now) } : {}) }
+    }
     // First sign-in: the secret travels inside the short-lived token and is saved only after a valid code.
     const secret = newTotpSecret()
     return { mfa: 'setup', mfaToken: await signMfa(deps.config, String(account._id), now, secret), secret, otpauthUrl: otpauthUrl(secret, account.email) }
@@ -92,6 +97,7 @@ export function mfaRoutes(r: Registry, deps: AppDeps): void {
       if (String(id) === account!.id) fail(409, 'cannot_remove_self')
       const target = await Account.findById(id).lean<AccountDoc>()
       if (!target || !isAdmin(target.roles)) fail(404, 'not_found')
+      await assertNotDemoLogin(id)
       await withSuperAdminGuard(target, 'banned', async () => {
         const res = await Account.updateOne({ _id: id, status: { $ne: 'banned' } }, { status: 'banned', statusReason: REMOVED_REASON, suspendedUntil: null })
         if (!res.modifiedCount) fail(409, 'conflict')

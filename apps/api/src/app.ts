@@ -28,6 +28,7 @@ import { scheduleRoutes } from './modules/schedule/schedule.routes.ts'
 import { todaRoutes } from './modules/todas/todas.routes.ts'
 import { adminLogin, mfaRoutes } from './modules/auth/mfa.routes.ts'
 import { adminRoutes } from './modules/admin/admin.routes.ts'
+import { demoRoutes } from './modules/demo/demo.routes.ts'
 
 /** Every feature module adds its routes here. */
 function addModules(registry: Registry, deps: AppDeps): void {
@@ -61,6 +62,7 @@ function addModules(registry: Registry, deps: AppDeps): void {
   ratingRoutes(registry, deps)
   uploadRoutes(registry, deps)
   syncRoutes(registry, deps)
+  demoRoutes(registry, deps)
 }
 
 /** The Express app without a listening socket, so tests can mount it. `extra` adds test-only routes. */

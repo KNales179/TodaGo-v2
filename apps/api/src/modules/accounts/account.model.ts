@@ -21,6 +21,11 @@ const schema = new mongoose.Schema(
     pushTokens: { type: [String], default: [] },
     /** Uploaded document references (Cloudinary public ids), the latest per purpose. */
     documents: { type: [new mongoose.Schema({ purpose: String, publicId: String, at: Date }, { _id: false })], default: [] },
+    /** Demo seed only (spec §16): which demo login this is (passenger, driver, president, admin), so it is protected. */
+    demo: { type: String, default: null },
+    /** Demo seed only: a bot driver that takes rides nobody accepted; `parked` sample drivers stay online at their terminal. */
+    bot: { type: Boolean, default: false },
+    parked: { type: Boolean, default: false },
   },
   { timestamps: true },
 )

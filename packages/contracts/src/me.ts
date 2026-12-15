@@ -56,7 +56,8 @@ export interface DriverOut {
 }
 
 export interface MeOut {
-  account: AccountOut & { displayName: string | null }
+  /** `demo` is true for the demo logins (spec §16), so the phone uses a pretend position in Lucena. */
+  account: AccountOut & { displayName: string | null; demo?: boolean }
   passenger?: PassengerOut
   driver?: DriverOut
 }

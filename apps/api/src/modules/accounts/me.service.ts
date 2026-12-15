@@ -42,7 +42,7 @@ export async function loadMe(accountId: string): Promise<MeOut> {
     DriverProfile.findOne({ accountId }).lean<DriverDoc>(),
   ])
   return {
-    account: { ...toAccountOut(account), displayName: account.displayName ?? null },
+    account: { ...toAccountOut(account), displayName: account.displayName ?? null, demo: !!account.demo },
     ...(passenger ? { passenger: toPassengerOut(passenger) } : {}),
     ...(driver ? { driver: toDriverOut(driver) } : {}),
   }

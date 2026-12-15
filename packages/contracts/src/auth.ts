@@ -41,4 +41,5 @@ export interface TokensOut {
   account: AccountOut
 }
 
-export type MfaOut = { mfa: 'verify'; mfaToken: string } | { mfa: 'setup'; mfaToken: string; secret: string; otpauthUrl: string }
+/** In demo mode the demo admin's `verify` carries the current code (spec §16). */
+export type MfaOut = { mfa: 'verify'; mfaToken: string; demoCode?: string } | { mfa: 'setup'; mfaToken: string; secret: string; otpauthUrl: string }
