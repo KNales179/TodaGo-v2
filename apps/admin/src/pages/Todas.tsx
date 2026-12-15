@@ -316,6 +316,7 @@ export function Todas() {
           {editing.kind === 'toda' ? (
             <Card title={editing.id ? 'Edit TODA' : 'New TODA'}>
               <TodaForm
+                key={editing.id ?? 'new'}
                 toda={editing.id ? toda : null}
                 terminal={terminal}
                 onCancel={() => setEditing({ kind: 'none' })}

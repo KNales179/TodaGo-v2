@@ -136,7 +136,9 @@ export function adminRoutes(r: Registry, deps: AppDeps): void {
       if (q.q) {
         const part = new RegExp(escapeRegex(q.q), 'i')
         const prefix = new RegExp(`^${escapeRegex(q.q.toLowerCase())}`)
-        const people = { $or: [{ name: part }, { phone: part }] }
+        // Phones are stored as +63…; staff often type the local 09… form.
+        const local = /^0\d{3,}$/.test(q.q) ? new RegExp(escapeRegex(`+63${q.q.slice(1)}`)) : null
+        const people = { $or: [{ name: part }, { phone: part }, ...(local ? [{ phone: local }] : [])] }
         const [ps, ds] = await Promise.all([
           PassengerProfile.find(people, { accountId: 1 }).limit(1000).lean(),
           DriverProfile.find(people, { accountId: 1 }).limit(1000).lean(),

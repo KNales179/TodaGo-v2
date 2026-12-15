@@ -7,7 +7,7 @@ import type { Registry } from '../../lib/rules.ts'
 import { signMfa, verifyMfa } from '../../lib/tokens.ts'
 import { newTotpSecret, otpauthUrl, verifyTotp } from '../../lib/totp.ts'
 import { Account, assertActive, isAdmin, type AccountDoc } from '../accounts/account.model.ts'
-import { createAdminAccount } from '../accounts/admins.service.ts'
+import { createAdminAccount, withSuperAdminGuard } from '../accounts/admins.service.ts'
 import { audit } from '../../lib/audit.ts'
 import { clientKey, limiter } from './auth.routes.ts'
 import { issueTokens, revokeAll } from './auth.service.ts'
@@ -92,20 +92,10 @@ export function mfaRoutes(r: Registry, deps: AppDeps): void {
       if (String(id) === account!.id) fail(409, 'cannot_remove_self')
       const target = await Account.findById(id).lean<AccountDoc>()
       if (!target || !isAdmin(target.roles)) fail(404, 'not_found')
-      const isSuper = target.roles.includes('superAdmin')
-      const othersActive = () => Account.countDocuments({ roles: 'superAdmin', status: 'active', _id: { $ne: id } })
-      if (isSuper && (await othersActive()) < 1) fail(409, 'last_super_admin')
-      const res = await Account.updateOne({ _id: id, status: { $ne: 'banned' } }, { status: 'banned', statusReason: REMOVED_REASON, suspendedUntil: null })
-      if (!res.modifiedCount) fail(409, 'conflict')
-      // Two super admins removing each other at once both pass the check above; whoever finds no active super
-      // admin left afterwards undoes their own removal, so the site is never left without one.
-      if (isSuper && (await Account.countDocuments({ roles: 'superAdmin', status: 'active' })) < 1) {
-        await Account.updateOne(
-          { _id: id, status: 'banned', statusReason: REMOVED_REASON },
-          { status: target.status, statusReason: target.statusReason ?? null, suspendedUntil: target.suspendedUntil ?? null },
-        )
-        fail(409, 'last_super_admin')
-      }
+      await withSuperAdminGuard(target, 'banned', async () => {
+        const res = await Account.updateOne({ _id: id, status: { $ne: 'banned' } }, { status: 'banned', statusReason: REMOVED_REASON, suspendedUntil: null })
+        if (!res.modifiedCount) fail(409, 'conflict')
+      })
       await revokeAll(deps, id)
       deps.realtime?.disconnectAccount(String(id))
       await audit(deps.now(), account!.id, 'admin.removed', 'account', String(id), { email: target.email })

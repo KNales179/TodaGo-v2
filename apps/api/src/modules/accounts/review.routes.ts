@@ -8,6 +8,7 @@ import type { Registry } from '../../lib/rules.ts'
 import { revokeAll } from '../auth/auth.service.ts'
 import { notify } from '../notifications/notify.ts'
 import { Account, isAdmin, toAccountOut, type AccountDoc } from './account.model.ts'
+import { withSuperAdminGuard } from './admins.service.ts'
 import { objectId } from './me.service.ts'
 import { DriverProfile, PassengerProfile } from './profiles.model.ts'
 
@@ -91,11 +92,14 @@ export function reviewRoutes(r: Registry, deps: AppDeps): void {
       // Nobody changes their own status; only a super admin changes another admin's.
       if (String(target._id) === account!.id) fail(403, 'forbidden')
       if (isAdmin(target.roles) && !account!.roles.includes('superAdmin')) fail(403, 'forbidden')
-      const updated = await Account.findByIdAndUpdate(
-        id,
-        { status: body.status, suspendedUntil: body.status === 'suspended' ? body.until : null, statusReason: body.status === 'active' ? null : body.reason },
-        { new: true },
-      ).lean<AccountDoc>()
+      // Banning or suspending a super admin must never leave none active (spec §15), here as on Admins → Remove.
+      const updated = await withSuperAdminGuard(target, body.status, () =>
+        Account.findByIdAndUpdate(
+          id,
+          { status: body.status, suspendedUntil: body.status === 'suspended' ? body.until : null, statusReason: body.status === 'active' ? null : body.reason },
+          { new: true },
+        ).lean<AccountDoc>(),
+      )
       if (body.status !== 'active') {
         await revokeAll(deps, id)
         deps.realtime?.disconnectAccount(String(id))

@@ -13,7 +13,7 @@ import { INTRO_MS, INTRO_SEEN_KEY, wakeStep, type WakeState } from './lib/intro.
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Plays the intro once per tab while /health wakes the server; opens anyway after 60 s, marked offline. */
-function useWake(health: () => Promise<unknown>) {
+export function useWake(health: () => Promise<unknown>) {
   const skipIntro = useRef(reducedMotion() || sessionStorage.getItem(INTRO_SEEN_KEY) === '1').current
   const [s, setS] = useState<WakeState>(() => ({ startedAt: Date.now(), answeredAt: null, introDoneAt: skipIntro ? Date.now() : null }))
   const [now, setNow] = useState(Date.now())
@@ -27,16 +27,22 @@ function useWake(health: () => Promise<unknown>) {
         () => live && setTimeout(ask, 3000),
       )
     ask()
-    const tick = setInterval(() => setNow(Date.now()), 250)
     const intro = skipIntro ? null : setTimeout(() => setS((x) => ({ ...x, introDoneAt: x.introDoneAt ?? Date.now() })), INTRO_MS)
     return () => {
       live = false
-      clearInterval(tick)
       if (intro) clearTimeout(intro)
     }
   }, [health, skipIntro])
 
   const step = wakeStep(s, now)
+  const settled = step === 'done' || step === 'offline'
+  // The clock only ticks while the intro is up; once the site opens nothing re-renders on a timer (leaving
+  // offline happens when /health answers, which sets state by itself).
+  useEffect(() => {
+    if (settled) return
+    const tick = setInterval(() => setNow(Date.now()), 250)
+    return () => clearInterval(tick)
+  }, [settled])
   useEffect(() => {
     if (step === 'done' || step === 'offline') sessionStorage.setItem(INTRO_SEEN_KEY, '1')
   }, [step])

@@ -153,6 +153,9 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 export function Dialog({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  // Kept in a ref so a parent re-render (a new inline onClose) never re-runs the focus effect below.
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
     const box = ref.current
@@ -161,7 +164,7 @@ export function Dialog({ title, onClose, children, footer }: { title: string; on
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation()
-        onClose()
+        closeRef.current()
         return
       }
       if (e.key !== 'Tab' || !box) return
@@ -181,7 +184,7 @@ export function Dialog({ title, onClose, children, footer }: { title: string; on
       document.removeEventListener('keydown', onKey)
       before?.focus?.()
     }
-  }, [onClose])
+  }, [])
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="max-h-[90vh] w-full max-w-lg overflow-auto rounded-2xl bg-bg p-6 shadow-xl">
