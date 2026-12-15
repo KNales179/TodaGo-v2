@@ -305,7 +305,7 @@ export function Todas() {
           </QueryView>
         </Card>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2" data-tour="toda-lines">
           <MapCanvas label="TODA map" overlays={overlays} center={toda?.terminal ?? LUCENA_CENTRE} onMapClick={onMapClick} className="h-[600px] w-full overflow-hidden rounded-xl border border-line" />
           <p className="text-caption text-muted">
             {editing.kind === 'toda' ? 'Click the map to place the terminal.' : editing.kind === 'line' ? (clickMode === 'path' ? 'Click the map to add path points in order.' : 'Click the map to add a stop.') : 'Pick a TODA to see its lines.'}

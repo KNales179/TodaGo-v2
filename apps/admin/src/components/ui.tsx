@@ -80,9 +80,9 @@ export function Field({
   )
 }
 
-export function Card({ children, className, title }: { children: ReactNode; className?: string; title?: string }) {
+export function Card({ children, className, title, tour }: { children: ReactNode; className?: string; title?: string; tour?: string }) {
   return (
-    <section className={cx('rounded-xl border border-line bg-surface p-4', className)} aria-label={title}>
+    <section className={cx('rounded-xl border border-line bg-surface p-4', className)} aria-label={title} data-tour={tour}>
       {title ? <h2 className="mb-3 font-display text-section font-bold text-ink">{title}</h2> : null}
       {children}
     </section>
@@ -135,9 +135,9 @@ export function QueryView<T>({ q, empty, isEmpty, children }: { q: UseQueryResul
   return <>{children(q.data)}</>
 }
 
-export function PageHeader({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) {
+export function PageHeader({ title, sub, actions, tour }: { title: string; sub?: string; actions?: ReactNode; tour?: string }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-4" data-tour={tour}>
       <div>
         <h1 className="font-display text-heading font-extrabold text-ink">{title}</h1>
         {sub ? <p className="mt-1 text-body text-muted">{sub}</p> : null}

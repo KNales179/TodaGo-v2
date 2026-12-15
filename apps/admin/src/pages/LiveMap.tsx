@@ -36,7 +36,7 @@ export function LiveMap() {
     <>
       <PageHeader title="Live map" sub={`${data.drivers.length} drivers online · ${data.rides.length} active rides · updates every 5 s`} />
       {q.isError ? <ErrorBox error={q.error} onRetry={() => void q.refetch()} /> : null}
-      <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
+      <div className="grid gap-4 lg:grid-cols-[1fr_280px]" data-tour="live-map">
         <MapCanvas
           label="Live map of drivers and rides"
           overlays={overlays}

@@ -115,6 +115,7 @@ export function Fares() {
   return (
     <>
       <PageHeader
+        tour="fares"
         title="Fares"
         sub="Every version is kept. The newest one is in use."
         actions={

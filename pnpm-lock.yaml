@@ -31,6 +31,9 @@ importers:
       '@todago/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@todago/demo':
+        specifier: workspace:*
+        version: link:../../packages/demo
       maplibre-gl:
         specifier: ^6.22.0
         version: 6.22.0(@types/react@19.2.18)(react@19.3.0)

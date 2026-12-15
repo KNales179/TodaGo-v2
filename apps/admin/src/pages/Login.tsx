@@ -1,4 +1,6 @@
 // Staff sign-in (spec §15): email and password, then the authenticator code (verify), or first-time setup.
+// In demo mode (spec §16) the demo admin login is listed, and its current code is shown and filled in.
+import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useApi, useAuth } from '../app/context.tsx'
@@ -7,7 +9,7 @@ import { Button, Field } from '../components/ui.tsx'
 import { groupSecret, loginStep } from '../lib/auth.logic.ts'
 import { failureText } from '../lib/errors.ts'
 
-type Step = { kind: 'password' } | { kind: 'verify'; mfaToken: string } | { kind: 'setup'; mfaToken: string; secret: string; otpauthUrl: string }
+type Step = { kind: 'password' } | { kind: 'verify'; mfaToken: string; demoCode?: string } | { kind: 'setup'; mfaToken: string; secret: string; otpauthUrl: string }
 
 export function Login() {
   const api = useApi()
@@ -20,6 +22,8 @@ export function Login() {
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const demo = useQuery({ queryKey: ['demo'], queryFn: () => api.demo(), retry: false, staleTime: Infinity, enabled: auth.status !== 'in' })
+  const demoLogins = demo.data?.logins.filter((l) => l.role === 'admin') ?? []
 
   if (auth.status === 'in') return <Navigate to={from} replace />
 
@@ -46,8 +50,14 @@ export function Login() {
         setError(failureText({ code: 'not_staff' }))
         return
       }
-      setCode('')
-      setStep('mfa' in out && out.mfa === 'setup' ? { kind: 'setup', mfaToken: out.mfaToken, secret: out.secret, otpauthUrl: out.otpauthUrl } : { kind: 'verify', mfaToken: (out as { mfaToken: string }).mfaToken })
+      if ('mfa' in out && out.mfa === 'setup') {
+        setCode('')
+        setStep({ kind: 'setup', mfaToken: out.mfaToken, secret: out.secret, otpauthUrl: out.otpauthUrl })
+      } else {
+        const v = out as { mfaToken: string; demoCode?: string }
+        setCode(v.demoCode ?? '')
+        setStep({ kind: 'verify', mfaToken: v.mfaToken, ...(v.demoCode ? { demoCode: v.demoCode } : {}) })
+      }
     })
   }
 
@@ -82,6 +92,31 @@ export function Login() {
             <Button type="submit" loading={busy} disabled={!email || !password}>
               Sign in
             </Button>
+            {demoLogins.length ? (
+              <section aria-label="Demo logins" className="flex flex-col gap-2 rounded-xl bg-surface p-4 text-caption">
+                <p className="font-semibold text-ink">Demo logins</p>
+                {demoLogins.map((l) => (
+                  <div key={l.email} className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-mono text-ink">{l.email}</p>
+                      <p className="text-muted">Password: {l.password}</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      aria-label="Use the demo admin login"
+                      onClick={() => {
+                        setEmail(l.email)
+                        setPassword(l.password)
+                        setError(null)
+                      }}
+                    >
+                      Use
+                    </Button>
+                  </div>
+                ))}
+              </section>
+            ) : null}
           </form>
         ) : (
           <form onSubmit={submitCode} className="flex flex-col gap-4" noValidate>
@@ -98,6 +133,11 @@ export function Login() {
                 </p>
                 <p>2. Enter the 6-digit code it shows.</p>
               </div>
+            ) : null}
+            {step.kind === 'verify' && step.demoCode ? (
+              <p role="status" className="rounded-xl bg-surface p-3 text-center font-mono text-caption font-semibold tracking-wider text-ink">
+                {`Demo code: ${step.demoCode}`}
+              </p>
             ) : null}
             <Field label="6-digit code">
               {(p) => (

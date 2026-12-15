@@ -8,6 +8,7 @@ import { vi } from 'vitest'
 import { ApiContext, AuthContext, type AuthState } from '../src/app/context.tsx'
 import { SiteRoutes } from '../src/app/router.tsx'
 import type { Api } from '../src/lib/api/client.ts'
+import { ApiFailure } from '../src/lib/api/http.ts'
 
 export const ME_ID = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 
@@ -26,6 +27,10 @@ export function fakeApi(over: Partial<Record<keyof Api, unknown>> = {}): Api {
     accounts: async () => ({ items: [], nextBefore: null }),
     schedule: async () => ({ schedule: null }),
     logout: async () => ({ ok: true }),
+    // Not in demo mode unless a test says so.
+    demo: async () => {
+      throw new ApiFailure(404, 'not_found')
+    },
   }
   const names = [
     'login', 'mfa', 'setStatus', 'documents', 'driverReviews', 'discountReviews', 'decideDriver', 'decideDiscount', 'appeals', 'decideAppeal', 'reports',

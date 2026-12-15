@@ -30,7 +30,7 @@ export function Dashboard() {
           ].filter((x) => x.n > 0)
           return (
             <div className="flex flex-col gap-6">
-              <Card title="Needs action">
+              <Card title="Needs action" tour="queues">
                 {queues.length ? (
                   <ul className="grid gap-3 sm:grid-cols-2">
                     {queues.map((x) => (

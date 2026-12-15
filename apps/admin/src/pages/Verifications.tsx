@@ -77,7 +77,7 @@ export function Verifications() {
   return (
     <>
       <PageHeader title="Verifications" sub="Oldest first." />
-      <div className="mb-4">
+      <div className="mb-4 inline-block" data-tour="discount-tab">
         <Segmented
           label="Queue"
           value={tab}
@@ -88,6 +88,7 @@ export function Verifications() {
           ]}
         />
       </div>
+      <div data-tour="review-list">
       <QueryView q={q} isEmpty={(d) => d.length === 0} empty={tab === 'drivers' ? 'No drivers waiting for review.' : 'No discount IDs waiting for review.'}>
         {(rows) => (
           <Table caption={tab === 'drivers' ? 'Drivers waiting for review' : 'Discount IDs waiting for review'} head={['Name', 'Phone', 'Details', '']}>
@@ -117,6 +118,7 @@ export function Verifications() {
           </Table>
         )}
       </QueryView>
+      </div>
       {docs ? <Documents accountId={docs.accountId} name={docs.name} onClose={() => setDocs(null)} /> : null}
       {deciding ? (
         <DecideDialog

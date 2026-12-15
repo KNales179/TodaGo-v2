@@ -1,9 +1,10 @@
-// The frame around every page: the left rail with queue counts, the signed-in admin, theme and sign out.
+// The frame around every page: the left rail with queue counts, the signed-in admin, theme, the tour and sign out.
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { Logo } from '../components/Logo.tsx'
 import { focusRing } from '../components/ui.tsx'
+import { AdminTour, TourButton, TourOffer } from '../features/tour/TourOverlay.tsx'
 import { isSuper } from '../lib/auth.logic.ts'
 import { applyThemePref, loadThemePref, resolveMode, systemDark, type ThemePref } from '../lib/theme.ts'
 import { useApi, useAuth } from './context.tsx'
@@ -44,6 +45,7 @@ export function Shell() {
   const items = NAV.filter((n) => !n.superOnly || isSuper(roles))
 
   return (
+    <AdminTour>
     <div className="flex min-h-screen bg-bg font-body text-ink">
       <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-line bg-surface">
         <div className="flex items-center gap-2 px-5 py-5">
@@ -93,6 +95,7 @@ export function Shell() {
               <option value="dark">Dark</option>
             </select>
           </label>
+          <TourButton className={`rounded-lg border border-line px-3 py-2 text-caption font-semibold text-ink hover:bg-line/60 ${focusRing}`} />
           <button type="button" onClick={() => void signOut()} className={`rounded-lg border border-line px-3 py-2 text-caption font-semibold text-ink hover:bg-line/60 ${focusRing}`}>
             Sign out
           </button>
@@ -105,9 +108,11 @@ export function Shell() {
           </p>
         ) : null}
         <div className="mx-auto max-w-6xl px-8 py-8">
+          <TourOffer />
           <Outlet />
         </div>
       </main>
     </div>
+    </AdminTour>
   )
 }

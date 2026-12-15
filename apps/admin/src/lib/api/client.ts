@@ -6,6 +6,7 @@ import type {
   AuditOut,
   BookingEventOut,
   BookingOut,
+  DemoOut,
   FareVersionOut,
   InviteOut,
   LineOut,
@@ -80,6 +81,8 @@ export function createApi(s: Session) {
 
   return {
     health: () => s.request<{ ok: boolean }>('GET', '/health', undefined, { auth: false }),
+    /** The demo logins; 404 when the server isn't in demo mode (spec §16). */
+    demo: () => s.request<DemoOut>('GET', '/v1/demo', undefined, { auth: false }),
     login: (email: string, password: string) => s.request<LoginOut>('POST', '/v1/auth/login', { email, password }, { auth: false }),
     mfa: (mfaToken: string, code: string) => s.request<TokensOut>('POST', '/v1/auth/mfa', { mfaToken, code }, { auth: false }),
     logout: (refreshToken: string) => s.request<{ ok: true }>('POST', '/v1/auth/logout', { refreshToken }, { auth: false }),

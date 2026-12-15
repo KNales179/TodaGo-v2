@@ -94,7 +94,7 @@ export function Audit() {
 
   return (
     <>
-      <PageHeader title="Audit log" sub="Every admin action, newest first." />
+      <PageHeader tour="audit" title="Audit log" sub="Every admin action, newest first." />
       <div className="mb-4 flex flex-wrap items-end gap-4">
         <div className="w-64">
           <Field label="Action">
