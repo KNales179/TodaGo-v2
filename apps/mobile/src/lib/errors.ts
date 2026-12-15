@@ -9,6 +9,7 @@ export const KNOWN_CODES = [
   'not_allowed', 'wrong_actor', 'reason_required', 'offline', 'no_seats', 'offer_gone', 'driver_no_gcash', 'driver_unverified',
   'schedule_closed', 'has_active_rides', 'no_recent_fix', 'start_mismatch', 'not_gcash', 'nothing_pending', 'chat_closed',
   'already_rated', 'already_reported', 'already_member', 'appeal_pending', 'not_restricted', 'bad_upload', 'uploads_disabled',
+  'demo_only', 'demo_locked',
 ] as const
 
 export function errorMessage(code: string): string {

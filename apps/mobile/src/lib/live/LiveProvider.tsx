@@ -6,10 +6,12 @@ import * as Haptics from 'expo-haptics'
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { AppState } from 'react-native'
 import { api, keys, queryClient, session } from '../app.ts'
+import { connectDemoLive } from '../demo/live.ts'
+import { demoServer, useDemo } from '../demo/mode.ts'
 import { apiBase } from '../env.ts'
 import { registerPush } from '../push.ts'
 import { appendMessage, dropOffer, mergeOffers, newerBooking, upsertActive } from './patches.ts'
-import { connectLive, type Live } from './socket.ts'
+import { connectLive, type Live, type LiveHandlers } from './socket.ts'
 
 interface LiveCtx {
   live: Live | null
@@ -25,6 +27,7 @@ export function applyRide(b: BookingOut) {
 
 export function LiveProvider({ children }: { children: ReactNode }) {
   const token = useSyncExternalStore(session.subscribe, () => session.current()?.accessToken ?? null)
+  const demo = useDemo()
   const [state, setState] = useState<LiveCtx>({ live: null, connected: false })
 
   // Coming back to the app counts as focus: React Query re-reads stale data (and so refreshes an expired token).
@@ -35,8 +38,10 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!token) return
-    void registerPush()
-    const live = connectLive(apiBase(), () => session.current()?.accessToken ?? null, {
+    // In the phone demo the demo server's events stand in for the socket (spec §16), and push isn't asked for.
+    const server = demoServer()
+    if (!server) void registerPush()
+    const handlers: LiveHandlers = {
       rideUpdated: (b) => {
         applyRide(b)
         void queryClient.invalidateQueries({ queryKey: keys.stops })
@@ -67,13 +72,14 @@ export function LiveProvider({ children }: { children: ReactNode }) {
           })
           .catch(() => undefined)
       },
-    })
+    }
+    const live = server ? connectDemoLive(server, handlers) : connectLive(apiBase(), () => session.current()?.accessToken ?? null, handlers)
     setState({ live, connected: false })
     return () => {
       live.close()
       setState({ live: null, connected: false })
     }
-  }, [token])
+  }, [token, demo])
 
   return <Ctx.Provider value={state}>{children}</Ctx.Provider>
 }

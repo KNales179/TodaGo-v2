@@ -272,6 +272,24 @@ export const en = {
   'err.not_restricted': 'Your account is not restricted.',
   'err.bad_upload': "That upload didn't work. Try again.",
   'err.uploads_disabled': "Uploads aren't available right now.",
+  'err.demo_only': 'That needs the real server. Leave the demo to do it.',
+  'err.demo_locked': "Demo accounts can't change that.",
+
+  // Demo (spec §16)
+  'demo.banner': 'Demo: nothing here is real, and it all stays on this phone.',
+  'demo.leave': 'Leave demo',
+  'demo.try': 'Try the demo',
+  'demo.tryWhileWaiting': 'Try the demo while you wait',
+  'demo.tryBody': 'Ride or drive around Lucena with pretend people. No account, no signal needed.',
+  'demo.asPassenger': 'As a passenger',
+  'demo.asDriver': 'As a driver',
+  'demo.logins': 'Demo logins',
+  'demo.loginsBody': 'Tap one to fill it in. The password is {password}.',
+  'demo.use': 'Use',
+  'demo.role.passenger': 'Passenger',
+  'demo.role.driver': 'Driver',
+  'demo.role.president': 'TODA president',
+  'demo.role.admin': 'Admin',
 } as const
 
 export type MsgKey = keyof typeof en

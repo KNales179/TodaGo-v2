@@ -1,28 +1,5 @@
 // The app's API: one typed method per route it uses (spec §13/§14). Types come from @todago/contracts.
-import type {
-  AccountOut,
-  AppealOut,
-  BookBody,
-  BookingOut,
-  DriverStateOut,
-  EarningsOut,
-  FareVersionOut,
-  FixBody,
-  InviteOut,
-  MeOut,
-  MessageOut,
-  NotificationsOut,
-  OfferOut,
-  PatchMeBody,
-  QuoteBody,
-  QuoteOut,
-  RegisterBody,
-  SignOut,
-  StopOut,
-  SyncOut,
-  TodaOut,
-  TokensOut,
-} from '@todago/contracts'
+import type { AccountOut, AppealOut, BookBody, BookingOut, DemoOut, DriverStateOut, EarningsOut, FareVersionOut, FixBody, InviteOut, MeOut, MessageOut, NotificationsOut, OfferOut, PatchMeBody, QuoteBody, QuoteOut, RegisterBody, SignOut, StopOut, SyncOut, TodaOut, TokensOut } from '@todago/contracts'
 import type { Session } from './session.ts'
 
 type Ok = { ok: true }
@@ -43,6 +20,8 @@ export function createApi(s: Session) {
     sync: () => s.request<SyncOut>('GET', '/v1/sync', undefined, open),
     todas: () => s.request<{ items: TodaOut[] }>('GET', '/v1/todas', undefined, open),
     fares: () => s.request<FareVersionOut>('GET', '/v1/fares/current', undefined, open),
+    /** The demo logins; 404 when the server isn't in demo mode. */
+    demo: () => s.request<DemoOut>('GET', '/v1/demo', undefined, open),
 
     // Accounts
     register: (b: RegisterBody) => s.request<{ account: AccountOut; codeSent: boolean } & MaybeDemo>('POST', '/v1/auth/register', b, open),

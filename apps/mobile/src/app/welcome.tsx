@@ -4,6 +4,7 @@ import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Logo } from '../components/Logo'
 import { Button, Segmented, Txt } from '../components/ui/index.ts'
+import { TryDemo } from '../features/demo/TryDemo.tsx'
 import { getLang, setLang, subscribeLang, type Lang } from '../lib/i18n/index.ts'
 import { setPrefs } from '../lib/prefs.ts'
 import { useMode, useT } from '../lib/theme.ts'
@@ -38,6 +39,10 @@ export default function Welcome() {
       <View className="gap-3">
         <Button testID="go-login" label={t('auth.login')} onPress={() => router.push('/login')} size="lg" />
         <Button testID="go-register" label={t('auth.register')} variant="secondary" onPress={() => router.push('/register')} size="lg" />
+        <Txt weight="semibold" className="mt-4 text-center">
+          {t('demo.try')}
+        </Txt>
+        <TryDemo navigate />
       </View>
     </SafeAreaView>
   )

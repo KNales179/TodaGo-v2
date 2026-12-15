@@ -8,7 +8,7 @@
 // After that, while the server wakes, the pin floats (±6 px, 1.6 s) over a breathing shadow.
 // A tap skips; reduced motion skips it entirely.
 import { ARROW_PIN } from '@todago/config'
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import Animated, {
   Easing,
@@ -47,7 +47,7 @@ function Letter({ ch, i, play }: { ch: string; i: number; play: boolean }) {
   )
 }
 
-export function Intro({ onDone, waking, idle }: { onDone: () => void; waking: boolean; idle: boolean }) {
+export function Intro({ onDone, waking, idle, demo }: { onDone: () => void; waking: boolean; idle: boolean; demo?: ReactNode }) {
   const c = useColors()
   const t = useT()
   const reduced = useReducedMotion()
@@ -86,7 +86,8 @@ export function Intro({ onDone, waking, idle }: { onDone: () => void; waking: bo
   const shadowStyle = useAnimatedStyle(() => ({ opacity: 0.18 + float.value * 0.015, transform: [{ scaleX: 1 + float.value * 0.03 }] }))
 
   return (
-    <Pressable testID="intro" accessibilityRole="button" accessibilityLabel={t('app.skip')} onPress={onDone} className="flex-1 items-center justify-center bg-bg">
+    <View className="flex-1 bg-bg">
+      <Pressable testID="intro" accessibilityRole="button" accessibilityLabel={t('app.skip')} onPress={onDone} className="flex-1 items-center justify-center">
       <View style={{ width: PIN, height: PIN * 1.2 + 24 }} className="items-center">
         <Animated.View style={[ringStyle, { position: 'absolute', bottom: 8, width: PIN, height: PIN * 0.35, borderRadius: PIN, borderWidth: 3, borderColor: c.primary }]} />
         <Animated.View style={[shadowStyle, { position: 'absolute', bottom: 12, width: PIN * 0.45, height: 10, borderRadius: 10, backgroundColor: c.ink }]} />
@@ -114,6 +115,9 @@ export function Intro({ onDone, waking, idle }: { onDone: () => void; waking: bo
           </Txt>
         ) : null}
       </View>
-    </Pressable>
+      </Pressable>
+      {/* Outside the skip button, so its own buttons stay separate for screen readers. */}
+      {waking && demo ? <View className="px-6 pb-12">{demo}</View> : null}
+    </View>
   )
 }

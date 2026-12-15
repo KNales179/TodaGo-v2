@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Button, Input, Screen, Txt } from '../components/ui/index.ts'
 import { restrictionFrom } from '../features/auth/auth.logic.ts'
+import { DemoLogins } from '../features/demo/DemoLogins.tsx'
 import { ApiFailure } from '../lib/api/http.ts'
 import { api, keys, queryClient, session } from '../lib/app.ts'
 import { errorMessage } from '../lib/errors.ts'
@@ -40,6 +41,13 @@ export default function Login() {
       {error ? <Txt tone="error">{error}</Txt> : null}
       <Button testID="login-submit" label={t('auth.login')} onPress={submit} loading={busy} disabled={!email || !password} size="lg" />
       <Button label={t('auth.forgot')} variant="ghost" onPress={() => router.push({ pathname: '/forgot', params: { email } })} />
+      <DemoLogins
+        onPick={(e, p) => {
+          setEmail(e)
+          setPassword(p)
+          setError(null)
+        }}
+      />
     </Screen>
   )
 }

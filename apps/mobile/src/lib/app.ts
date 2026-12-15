@@ -3,12 +3,16 @@ import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import { createApi } from './api/client.ts'
 import { ApiFailure } from './api/http.ts'
 import { secureTokenStore } from './api/secure-tokens.ts'
-import { createSession } from './api/session.ts'
+import { createSession, memoryTokenStore } from './api/session.ts'
+import { currentDemoFetch, demoAwareStore, isDemo, switchFetch } from './demo/mode.ts'
 import { apiBase } from './env.ts'
 import { setOnline } from './online.ts'
 
-export const session = createSession(secureTokenStore, fetch, apiBase())
+/** The session answers from the phone demo while it's on (spec §16), and saves nothing then. */
+export const session = createSession(demoAwareStore(secureTokenStore, isDemo), switchFetch(fetch, currentDemoFetch), apiBase())
 export const api = createApi(session)
+/** Always the real server, demo or not: waking it and checking the town pack. */
+export const serverApi = createApi(createSession(memoryTokenStore(null), fetch, apiBase()))
 
 /** A dropped connection shows the offline banner; any answer from the server clears it. */
 const watchNetwork = (err: unknown) => {

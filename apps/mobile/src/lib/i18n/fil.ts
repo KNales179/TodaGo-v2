@@ -265,4 +265,22 @@ export const fil: Record<MsgKey, string> = {
   'err.not_restricted': 'Hindi restricted ang account mo.',
   'err.bad_upload': 'Hindi gumana ang upload. Subukan ulit.',
   'err.uploads_disabled': 'Hindi puwede mag-upload ngayon.',
+  'err.demo_only': 'Kailangan nito ang totoong server. Umalis muna sa demo.',
+  'err.demo_locked': 'Hindi ito mababago sa mga demo account.',
+
+  // Demo (spec §16)
+  'demo.banner': 'Demo: hindi totoo ang lahat dito, at nasa teleponong ito lang.',
+  'demo.leave': 'Umalis sa demo',
+  'demo.try': 'Subukan ang demo',
+  'demo.tryWhileWaiting': 'Subukan ang demo habang naghihintay',
+  'demo.tryBody': 'Sumakay o mag-drive sa Lucena kasama ang mga kunwaring tao. Walang account, walang signal na kailangan.',
+  'demo.asPassenger': 'Bilang pasahero',
+  'demo.asDriver': 'Bilang driver',
+  'demo.logins': 'Mga demo login',
+  'demo.loginsBody': 'Pindutin ang isa para mapunan. Ang password ay {password}.',
+  'demo.use': 'Gamitin',
+  'demo.role.passenger': 'Pasahero',
+  'demo.role.driver': 'Driver',
+  'demo.role.president': 'Presidente ng TODA',
+  'demo.role.admin': 'Admin',
 }

@@ -1,5 +1,5 @@
-// The root: fonts, settings and session, the intro while the server wakes, the first-open pack download,
-// then the app with its providers (spec §14).
+// The root: fonts, settings and session, the intro while the server wakes (with the phone demo to try meanwhile),
+// the bundled town pack or the first-open download, then the app with its providers (spec §14, §16).
 import '../global.css'
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter'
 import { Montserrat_700Bold, Montserrat_800ExtraBold } from '@expo-google-fonts/montserrat'
@@ -14,14 +14,19 @@ import { vars } from 'nativewind'
 import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { Banner } from '../components/ui/index.ts'
+import { Banner, Txt } from '../components/ui/index.ts'
+import { onSignedOut } from '../features/demo/demo.actions.ts'
+import { DemoBanner } from '../features/demo/DemoBanner.tsx'
+import { TryDemo } from '../features/demo/TryDemo.tsx'
 import { Intro } from '../features/intro/Intro.tsx'
 import { wakeStep } from '../features/intro/wake.logic.ts'
 import { PackDownload } from '../features/pack/PackDownload.tsx'
-import { api, queryClient, session } from '../lib/app.ts'
+import { queryClient, serverApi, session } from '../lib/app.ts'
+import { useDemo } from '../lib/demo/mode.ts'
 import { langFromLocale, setLang } from '../lib/i18n/index.ts'
 import { LiveProvider } from '../lib/live/LiveProvider.tsx'
 import { setOnline, useOnline } from '../lib/online.ts'
+import { installBundledPack } from '../lib/pack/bundled.ts'
 import { openTown, refreshTownQuietly } from '../lib/pack/town-store.ts'
 import { loadPrefs } from '../lib/prefs.ts'
 import { useMode, useT } from '../lib/theme.ts'
@@ -35,6 +40,7 @@ export default function RootLayout() {
   const mode = useMode()
   const t = useT()
   const online = useOnline()
+  const demo = useDemo()
   const [fonts] = useFonts({ Montserrat_800ExtraBold, Montserrat_700Bold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold })
   const startedAt = useRef(Date.now()).current
   const [answeredAt, setAnsweredAt] = useState<number | null>(null)
@@ -47,21 +53,25 @@ export default function RootLayout() {
     void (async () => {
       const prefs = await loadPrefs()
       setLang(prefs.lang ?? langFromLocale(getLocales()[0]?.languageTag ?? null))
-      const [, hasTown] = await Promise.all([session.restore(), openTown().catch(() => false)])
+      const town = installBundledPack()
+        .catch(() => false)
+        .then(() => openTown().catch(() => false))
+      const [, hasTown] = await Promise.all([session.restore(), town])
       setBoot({ hasTown })
     })()
   }, [])
 
-  // Wake the server (Render's free tier sleeps), then check for a newer town pack.
+  // Wake the server (Render's free tier sleeps), then check for a newer town pack. Always the real server, even
+  // while someone tries the demo meanwhile.
   useEffect(() => {
     let stop = false
     const ping = async () => {
       while (!stop) {
         try {
-          await api.health()
+          await serverApi.health()
           setAnsweredAt(Date.now())
           setOnline(true)
-          const sync = await api.sync().catch(() => null)
+          const sync = await serverApi.sync().catch(() => null)
           void refreshTownQuietly(sync?.townPack ?? null).catch(() => undefined)
           return
         } catch {
@@ -87,12 +97,13 @@ export default function RootLayout() {
   useEffect(() => {
     if (online) return
     const id = setInterval(() => {
-      void api.health().then(() => setOnline(true), () => undefined)
+      void serverApi.health().then(() => setOnline(true), () => undefined)
     }, OFFLINE_POLL_MS)
     return () => clearInterval(id)
   }, [online])
 
-  // Signed out anywhere (refused refresh, sign-out button): forget cached data and go to the welcome screen.
+  // Signed out anywhere (refused refresh, sign-out button, leaving the demo): forget cached data and go to the
+  // welcome screen. Leaving the demo brings back a real session saved before it, if there was one.
   useEffect(
     () =>
       session.subscribe(() => {
@@ -100,6 +111,9 @@ export default function RootLayout() {
           queryClient.clear()
           if (router.canDismiss()) router.dismissAll()
           router.replace('/welcome')
+          void onSignedOut().then((back) => {
+            if (back) router.replace('/')
+          })
         }
       }),
     [],
@@ -111,19 +125,29 @@ export default function RootLayout() {
   if (!fonts) return null
 
   const theme = [{ flex: 1 }, vars(cssVars(mode))]
-  const opening = !boot || step === 'intro' || step === 'idle' || step === 'idle_waking'
+  const opening = !demo && (!boot || step === 'intro' || step === 'idle' || step === 'idle_waking')
+  // While the server wakes, the phone demo runs on the bundled pack with no server at all (spec §16).
+  const tryMeanwhile = boot?.hasTown ? (
+    <View className="gap-3">
+      <Txt weight="semibold" className="text-center">
+        {t('demo.tryWhileWaiting')}
+      </Txt>
+      <TryDemo navigate={false} compact />
+    </View>
+  ) : undefined
   return (
     <SafeAreaProvider>
       <View style={theme}>
         <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
         {opening ? (
-          <Intro onDone={() => setIntroDoneAt((v) => v ?? Date.now())} idle={introDoneAt !== null} waking={step === 'idle_waking'} />
-        ) : !boot.hasTown ? (
+          <Intro onDone={() => setIntroDoneAt((v) => v ?? Date.now())} idle={introDoneAt !== null} waking={step === 'idle_waking'} demo={tryMeanwhile} />
+        ) : !boot?.hasTown ? (
           <PackDownload onDone={() => setBoot({ hasTown: true })} />
         ) : (
           <QueryClientProvider client={queryClient}>
             <LiveProvider>
-              {!online ? <Banner tone="error" text={t('app.offline')} /> : null}
+              {!online && !demo ? <Banner tone="error" text={t('app.offline')} /> : null}
+              <DemoBanner />
               <Stack screenOptions={{ headerShown: false }} />
             </LiveProvider>
           </QueryClientProvider>
