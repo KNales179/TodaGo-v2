@@ -7,6 +7,8 @@ export interface Realtime {
   emitToAccount(id: string, event: string, data: unknown): void
   emitToRole(role: Role, event: string, data: unknown): void
   disconnectAccount(id: string): void
+  /** Drops every socket (the nightly demo reset). */
+  disconnectAll(): void
   /** True while the account has at least one live socket (decides whether a push is needed). */
   isConnected(id: string): boolean
   close(): Promise<void>

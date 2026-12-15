@@ -29,6 +29,7 @@ import { todaRoutes } from './modules/todas/todas.routes.ts'
 import { adminLogin, mfaRoutes } from './modules/auth/mfa.routes.ts'
 import { adminRoutes } from './modules/admin/admin.routes.ts'
 import { demoRoutes } from './modules/demo/demo.routes.ts'
+import './modules/demo/steps.ts'
 
 /** Every feature module adds its routes here. */
 function addModules(registry: Registry, deps: AppDeps): void {

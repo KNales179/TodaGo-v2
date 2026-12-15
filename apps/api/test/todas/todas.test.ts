@@ -118,7 +118,7 @@ describe('presidents and invites', () => {
     const pres = await seedAccount(t.deps, 'president', { todaId: toda.id })
     const d = await seedAccount(t.deps, 'driver')
     const sent: string[] = []
-    t.deps.realtime = { emitToAccount: (id, ev) => void sent.push(`${id}:${ev}`), emitToRole() {}, disconnectAccount() {}, isConnected: () => false, close: async () => {} }
+    t.deps.realtime = { emitToAccount: (id, ev) => void sent.push(`${id}:${ev}`), emitToRole() {}, disconnectAccount() {}, disconnectAll() {}, isConnected: () => false, close: async () => {} }
     const inv = await t.http.post(`/v1/todas/${toda.id}/invites`).set(pres.auth).send({ driverAccountId: d.id })
     expect(inv.status).toBe(201)
     expect(sent).toEqual([`${d.id}:toda:invite`])

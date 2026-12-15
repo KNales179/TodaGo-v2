@@ -64,6 +64,7 @@ export function attachRealtime(server: http.Server, deps: AppDeps): Realtime {
     emitToAccount: (id, event, data) => void io.to(accountRoom(id)).emit(event, data),
     emitToRole: (role, event, data) => void io.to(roleRoom(role)).emit(event, data),
     disconnectAccount: (id) => void io.in(accountRoom(id)).disconnectSockets(true),
+    disconnectAll: () => void io.disconnectSockets(true),
     isConnected: (id) => liveCount.has(id),
     close: () => new Promise<void>((resolve) => void io.close(() => resolve())),
   }

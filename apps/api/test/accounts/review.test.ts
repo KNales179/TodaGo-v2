@@ -90,7 +90,7 @@ describe('admin reviews', () => {
   it('banning calls the live connection to disconnect the account', async () => {
     const { t, admin, p } = await world()
     const dropped: string[] = []
-    t.deps.realtime = { emitToAccount() {}, emitToRole() {}, disconnectAccount: (id) => void dropped.push(id), isConnected: () => false, close: async () => {} }
+    t.deps.realtime = { emitToAccount() {}, emitToRole() {}, disconnectAccount: (id) => void dropped.push(id), disconnectAll() {}, isConnected: () => false, close: async () => {} }
     await t.http.post(`/v1/admin/accounts/${p.id}/status`).set(admin.auth).send({ status: 'banned', reason: 'Fake bookings' })
     expect(dropped).toEqual([p.id])
   })
