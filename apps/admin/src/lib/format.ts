@@ -2,6 +2,11 @@
 const dateTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 const money = new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
+const dateOnly = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric' })
+
+/** The Lucena calendar day, e.g. "Dec 14, 2026". */
+export const day = (iso: string): string => dateOnly.format(new Date(iso))
+
 export const when = (iso: string): string => dateTime.format(new Date(iso))
 
 export const peso = (n: number): string => `₱${money.format(n)}`
