@@ -3,12 +3,12 @@
 import type { BookingOut, OfferOut } from '@todago/contracts'
 import { DEFAULT_FARE_CONFIG } from '@todago/core'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Banner, Button, Card, Txt } from '../../components/ui/index.ts'
 import { DriverRideCard, OfferCard, StopRow } from '../../features/driver/cards.tsx'
-import { moveStop } from '../../features/driver/offers.logic.ts'
+import { liveOffers, moveStop } from '../../features/driver/offers.logic.ts'
 import { useFixSender } from '../../features/driver/useFixSender.ts'
 import { liveFare } from '../../features/driver/walkin.logic.ts'
 import { CancelCard } from '../../features/ride/parts.tsx'
@@ -45,6 +45,15 @@ export default function DriverHome() {
   const [error, setError] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [walkIn, setWalkIn] = useState(false)
+  // Ticks only while offers are showing, so expired cards drop out on time.
+  const [now, setNow] = useState(Date.now())
+  const hasOffers = (offers.data?.items.length ?? 0) > 0
+  useEffect(() => {
+    if (!hasOffers) return
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [hasOffers])
+  const open = liveOffers(offers.data?.items, now)
 
   const run = async (tag: string, fn: () => Promise<void>) => {
     setBusy(tag)
@@ -165,8 +174,8 @@ export default function DriverHome() {
         {online ? (
           <>
             <Txt size="section">{t('drv.offers')}</Txt>
-            {(offers.data?.items ?? []).length === 0 ? <Txt tone="muted">{t('drv.noOffers')}</Txt> : null}
-            {(offers.data?.items ?? []).map((o) => (
+            {open.length === 0 ? <Txt tone="muted">{t('drv.noOffers')}</Txt> : null}
+            {open.map((o) => (
               <OfferCard
                 key={o.bookingId}
                 o={o}

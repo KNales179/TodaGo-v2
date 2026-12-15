@@ -1,8 +1,10 @@
 // Keeps the socket connected while signed in, and turns its events into cache updates (spec §14).
 import type { BookingOut, MessageOut, OfferOut } from '@todago/contracts'
 import type { LngLat } from '@todago/core'
+import { focusManager } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { AppState } from 'react-native'
 import { api, keys, queryClient, session } from '../app.ts'
 import { apiBase } from '../env.ts'
 import { registerPush } from '../push.ts'
@@ -25,10 +27,16 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const token = useSyncExternalStore(session.subscribe, () => session.current()?.accessToken ?? null)
   const [state, setState] = useState<LiveCtx>({ live: null, connected: false })
 
+  // Coming back to the app counts as focus: React Query re-reads stale data (and so refreshes an expired token).
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => focusManager.setFocused(s === 'active'))
+    return () => sub.remove()
+  }, [])
+
   useEffect(() => {
     if (!token) return
     void registerPush()
-    const live = connectLive(apiBase(), token, {
+    const live = connectLive(apiBase(), () => session.current()?.accessToken ?? null, {
       rideUpdated: (b) => {
         applyRide(b)
         void queryClient.invalidateQueries({ queryKey: keys.stops })
@@ -49,6 +57,16 @@ export function LiveProvider({ children }: { children: ReactNode }) {
         void queryClient.invalidateQueries({ queryKey: ['driver'] })
       },
       disconnected: () => setState({ live, connected: false }),
+      authRefused: () => {
+        // Any signed-in call refreshes an expired token. A new token re-runs this effect (a new socket);
+        // the same token means it was fine after all, so just try again.
+        void api
+          .me()
+          .then(() => {
+            if (session.current()?.accessToken === token) live.reconnect()
+          })
+          .catch(() => undefined)
+      },
     })
     setState({ live, connected: false })
     return () => {

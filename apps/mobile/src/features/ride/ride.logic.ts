@@ -37,3 +37,15 @@ export function rideView(b: BookingOut, role: 'passenger' | 'driver', now: numbe
 
   return { step, titleKey, primary, canCancel: b.allowed.includes('cancel'), canChat }
 }
+
+/** What the ride screen remembers locally. The screen stays mounted across rides (a Tabs child), so it is scoped by id. */
+export interface RideLocal {
+  id: string
+  rated: boolean
+  cancelling: boolean
+  error: string | null
+}
+
+export function rideLocal(s: RideLocal | null, id: string): RideLocal {
+  return s && s.id === id ? s : { id, rated: false, cancelling: false, error: null }
+}

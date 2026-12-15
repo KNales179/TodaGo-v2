@@ -7,7 +7,7 @@ import { ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button, Txt } from '../../../components/ui/index.ts'
 import { MapView, type MapMarker } from '../../../features/map/MapView.tsx'
-import { rideView } from '../../../features/ride/ride.logic.ts'
+import { rideLocal, rideView, type RideLocal } from '../../../features/ride/ride.logic.ts'
 import { CancelCard, FareLine, PayCard, PersonCard, RateCard, RideSteps } from '../../../features/ride/parts.tsx'
 import { ApiFailure } from '../../../lib/api/http.ts'
 import { api, keys } from '../../../lib/app.ts'
@@ -20,10 +20,14 @@ export default function PassengerRide() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const ride = useQuery(rideQuery(id))
   const trike = useQuery<LngLat | null>({ queryKey: keys.trike(id), queryFn: () => null, enabled: false })
-  const [cancelling, setCancelling] = useState(false)
-  const [rated, setRated] = useState(false)
+  const [stored, setStored] = useState<RideLocal | null>(null)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  // Rated, cancel card and error belong to this ride only; a new id starts fresh.
+  const { rated, cancelling, error } = rideLocal(stored, id)
+  const patch = (p: Partial<RideLocal>) => setStored((s) => ({ ...rideLocal(s, id), ...p }))
+  const setRated = (rated: boolean) => patch({ rated })
+  const setCancelling = (cancelling: boolean) => patch({ cancelling })
+  const setError = (error: string | null) => patch({ error })
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)

@@ -17,3 +17,8 @@ export function moveStop(order: string[], id: string, dir: -1 | 1): string[] {
   next[j] = id
   return next
 }
+
+/** The offers still open now: expired cards disappear by themselves (the server sends no withdrawal for those). */
+export function liveOffers<T extends { expiresAt: string }>(list: T[] | undefined, now: number): T[] {
+  return (list ?? []).filter((o) => !offerExpired(o.expiresAt, now))
+}
