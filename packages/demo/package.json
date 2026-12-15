@@ -1,0 +1,23 @@
+{
+  "name": "@todago/demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p .",
+    "build:todas": "node scripts/build-todas.ts"
+  },
+  "dependencies": {
+    "@todago/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@todago/config": "workspace:*",
+    "@types/node": "24.13.3",
+    "typescript": "6.0.3",
+    "vitest": "3.2.7"
+  }
+}

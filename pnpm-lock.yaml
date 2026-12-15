@@ -325,6 +325,25 @@ importers:
         specifier: 3.2.7
         version: 3.2.7(@types/node@24.13.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.1)
 
+  packages/demo:
+    dependencies:
+      '@todago/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@todago/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: 24.13.3
+        version: 24.13.3
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 3.2.7
+        version: 3.2.7(@types/node@24.13.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.1)
+
   tools/pack:
     devDependencies:
       '@todago/config':
