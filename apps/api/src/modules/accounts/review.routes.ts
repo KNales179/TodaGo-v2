@@ -12,7 +12,12 @@ import { objectId } from './me.service.ts'
 import { DriverProfile, PassengerProfile } from './profiles.model.ts'
 
 const ReviewQuery = z.object({ type: z.enum(['drivers', 'discounts']) })
-const AuditQuery = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) })
+const AuditQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  before: z.string().regex(/^[a-f0-9]{24}$/i, 'Not an id').optional(),
+  action: z.string().trim().min(1).max(60).optional(),
+  actorId: z.string().regex(/^[a-f0-9]{24}$/i, 'Not an id').optional(),
+})
 
 export function reviewRoutes(r: Registry, deps: AppDeps): void {
   const admin = ['admin' as const]
@@ -100,5 +105,5 @@ export function reviewRoutes(r: Registry, deps: AppDeps): void {
     },
   })
 
-  r.add({ method: 'get', path: '/v1/admin/audit', rule: admin, handler: async ({ req }) => ({ items: await recentAudit(AuditQuery.parse(req.query).limit) }) })
+  r.add({ method: 'get', path: '/v1/admin/audit', rule: admin, handler: async ({ req }) => ({ items: await recentAudit(AuditQuery.parse(req.query)) }) })
 }

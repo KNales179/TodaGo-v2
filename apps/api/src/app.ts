@@ -27,6 +27,7 @@ import { quoteRoutes } from './modules/quotes/quotes.routes.ts'
 import { scheduleRoutes } from './modules/schedule/schedule.routes.ts'
 import { todaRoutes } from './modules/todas/todas.routes.ts'
 import { adminLogin, mfaRoutes } from './modules/auth/mfa.routes.ts'
+import { adminRoutes } from './modules/admin/admin.routes.ts'
 
 /** Every feature module adds its routes here. */
 function addModules(registry: Registry, deps: AppDeps): void {
@@ -41,6 +42,7 @@ function addModules(registry: Registry, deps: AppDeps): void {
   mfaRoutes(registry, deps)
   meRoutes(registry, deps)
   reviewRoutes(registry, deps)
+  adminRoutes(registry, deps)
   todaRoutes(registry, deps)
   fareRoutes(registry, deps)
   scheduleRoutes(registry, deps)

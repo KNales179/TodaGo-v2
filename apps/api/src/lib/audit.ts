@@ -16,8 +16,30 @@ export async function audit(at: Date, actorId: string, action: string, targetTyp
   await AuditLog.create({ actorId, action, targetType, targetId, details, at })
 }
 
-export async function recentAudit(limit: number): Promise<AuditOut[]> {
-  const rows = await AuditLog.find().sort({ at: -1, _id: -1 }).limit(limit).lean()
+export interface AuditQuery {
+  limit: number
+  /** Only rows older than this row id (the "Older" button). */
+  before?: string
+  /** Only actions starting with this text, taken literally. */
+  action?: string
+  actorId?: string
+}
+
+/** Text for a RegExp that matches it literally. */
+export const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+export async function recentAudit(q: AuditQuery): Promise<AuditOut[]> {
+  const filter: Record<string, unknown> = {}
+  if (q.before) filter._id = { $lt: new mongoose.Types.ObjectId(q.before) }
+  if (q.action) filter.action = new RegExp(`^${escapeRegex(q.action)}`)
+  if (q.actorId) filter.actorId = new mongoose.Types.ObjectId(q.actorId)
+  // Rows are written in time order, so the id order is the time order and pages never skip or repeat a row.
+  const rows = await AuditLog.find(filter).sort({ _id: -1 }).limit(q.limit).lean()
+  const actors = await mongoose
+    .model('Account')
+    .find({ _id: { $in: [...new Set(rows.map((r) => String(r.actorId)))] } }, { email: 1, displayName: 1 })
+    .lean<{ _id: mongoose.Types.ObjectId; email: string; displayName?: string | null }[]>()
+  const byId = new Map(actors.map((a) => [String(a._id), { email: a.email, name: a.displayName ?? null }]))
   return rows.map((r) => ({
     id: String(r._id),
     actorId: String(r.actorId),
@@ -26,5 +48,6 @@ export async function recentAudit(limit: number): Promise<AuditOut[]> {
     targetId: r.targetId,
     details: (r.details ?? {}) as Record<string, unknown>,
     at: r.at.toISOString(),
+    actor: byId.get(String(r.actorId)) ?? null,
   }))
 }

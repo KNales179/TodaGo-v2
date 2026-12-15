@@ -69,6 +69,8 @@ export interface AuditOut {
   targetId: string
   details: Record<string, unknown>
   at: string
+  /** The acting admin as stored now; null if the account no longer exists. */
+  actor: { email: string; name: string | null } | null
 }
 
 export const UPLOAD_PURPOSES = ['id_photo', 'selfie', 'discount_id', 'gcash_qr'] as const
