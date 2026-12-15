@@ -5,7 +5,7 @@ import type { LngLat, RideEvent } from '@todago/core'
 import type { Town } from '../pack/pack.logic.ts'
 import type { Scheduler } from './clock.ts'
 import { commonRoutes } from './routes-common.ts'
-import { driverRoutes, type DriverSide } from './routes-driver.ts'
+import { driverRoutes, newDriverSide, type DriverSide } from './routes-driver.ts'
 import { passengerRoutes, type DemoQuote } from './routes-passenger.ts'
 import { DemoError, isFinal, moved, rideOut, type DemoRide, type Route } from './state.ts'
 import { DEMO_HOME, DEMO_TERMINAL, demoHistory, demoMe, newId, type DemoRole } from './world.ts'
@@ -37,7 +37,7 @@ export class DemoServer {
     this.sched = o.sched
     this.me = demoMe(o.role, o.sched.now())
     this.position = o.role === 'passenger' ? DEMO_HOME.point : DEMO_TERMINAL
-    this.driver = { online: false, offers: new Map(), skipped: new Set(), stopOrder: [], lastFixAt: null }
+    this.driver = newDriverSide()
     for (const r of demoHistory(o.role, o.town, o.sched.now())) this.rides.set(r.id, r)
     this.routes = [...commonRoutes, ...passengerRoutes, ...driverRoutes]
   }
