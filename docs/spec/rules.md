@@ -1,4 +1,4 @@
-# TODA-GO rules spec (stages 0 to 4)
+# TODA-GO rules spec (stages 0 to 5)
 
 Date: 2026-12-14. Design: `docs/rebuild-plan/index.html` (published at https://claude.ai/artifact/1yqmJVitxQQ286chzxmAkG). This file pins the exact rules that `packages/core` implements and tests. Values marked **(kept)** come from the old backend (`Backend/toda-go-backend`, read-only keepsake). Values marked **(new)** are decisions made for the rebuild; each one says why.
 
@@ -518,3 +518,63 @@ One Expo app (SDK 58, Expo Router, NativeWind) for passengers and drivers. It re
 - **Restricted:** a login refused as banned or suspended shows the reason and an appeal form, using the appeal token from the error.
 - **Push:** `expo-notifications` registers a token with `POST /v1/me/push-tokens` when the phone allows it. It is removed on sign out. With no projectId (Expo Go), registration is skipped.
 - **Offline:** a banner when the API can't be reached. Actions taken offline aren't queued in stage 4; the buttons say why they are disabled.
+
+## 15. Admin website (stage 5)
+
+One Vite + React 19 + Tailwind 4 site in `apps/admin`, with the same brand (§7) and the same "Drop & ripple" intro as the app. It talks only to the API; it holds no data of its own.
+
+**Done when:** every admin action writes an audit row (a test drives each admin mutation and checks), and only a super admin can list, add or remove admins.
+
+### API additions
+
+- **`GET /v1/admin/stats`** (admin): `{ needsAction: { driverReviews, discountReviews, openReports, pendingAppeals }, today: { rides, completed, cancelled, fareTotal }, now: { driversOnline, activeRides } }`.
+  - "Today" is the Lucena calendar day (UTC+8), by `requestedAt`. `fareTotal` sums `fare.total` of completed rides.
+  - `openReports` counts `open` and `in_progress`. `pendingAppeals` counts `pending`.
+- **`GET /v1/admin/live`** (admin): online drivers seen in the last 2 minutes with a position (`accountId, name, plate, trikeColor, point, capacityUsed, capacityTotal, lastSeenAt`), and active rides (`id, status, pickup, dropoff, driverAccountId`). Capped at 500 each. The site polls it every 5 s.
+- **`GET /v1/admin/accounts`** (admin): `?q=&role=&status=&before=`, 50 a page, newest first, with `nextBefore`.
+  - `q` matches the start of the email, or any part of the profile name or phone, case-insensitive, with regex characters escaped. At most 80 characters.
+  - Each row: `id, email, roles, status, statusReason, suspendedUntil, name, phone, createdAt`.
+- **`GET /v1/admin/admins`** (super admin): every account holding `admin` or `superAdmin`, with its status.
+- **`DELETE /v1/admin/admins/:id`** (super admin), audited `admin.removed`:
+  - Removing yourself gives 409 `cannot_remove_self`. A target that isn't an admin gives 404.
+  - Removing a super admin needs another active super admin to remain; otherwise 409 `last_super_admin`.
+  - Removal bans the account with the reason "Removed by a super admin", signs it out everywhere and drops its sockets. The account row stays so audit rows still name their actor.
+- **`GET /v1/admin/audit`** gains `?before=<id>&action=<prefix>&actorId=`, and each row gains `actor: { email, name } | null`.
+- **CORS:** allows `PUT` (the schedule editor) and the `Range` header, and exposes `Content-Range`, `Accept-Ranges`, `Content-Length` and `ETag` so the map can read the pack's `map.pmtiles` across origins.
+- **Audit coverage:** an "admin mutation" is any non-GET route whose rule names `admin` or `superAdmin` and neither `passenger` nor `driver`. A test lists them from the registry and, for each one, runs a fixture that makes the call succeed and checks an audit row with the caller as actor. A route with no fixture fails the test, so a new admin action can't ship unaudited.
+
+### Signing in
+
+- Email and password, then the second step (§12): `verify` asks for the 6-digit code; `setup` shows the secret (grouped in fours) and the `otpauth://` link to add it to an authenticator app, then asks for a code.
+- An account without an admin role is refused on the site even when the password is right ("This site is for TODA-GO staff").
+- **Tokens:** the access token lives in memory; the refresh token in `sessionStorage`, so closing the tab signs out. One shared refresh on a 401, as on the phone. A failed refresh returns to the sign-in page.
+- **Base URL:** `VITE_API_URL`, else `http://localhost:4000`.
+
+### Look
+
+- **Brand:** tokens from `@todago/config` through the Tailwind preset; light and dark (system, light, dark), kept in `localStorage`. Montserrat 700/800 for headings, Inter for body text.
+- **Intro:** the web "Drop & ripple" in SVG + CSS. Once per tab, a click skips it, `prefers-reduced-motion` skips it. `GET /health` is called when it starts; "Waking the server…" shows after 3 s; after 60 s the site opens anyway with an offline banner.
+- **Layout:** a left rail (Dashboard, Live map, Verifications, Accounts, Appeals, Reports, TODAs, Schedule, Fares, Rides, Audit log, and Admins for super admins only) with counts on the queues, and the signed-in admin with sign out.
+- **Every page** has a loading state, an empty state and an error state with retry. Every API error code shows a plain English message. The site is English only (staff tool).
+- **Accessibility:** every control has a label, the focus ring is visible, and dialogs trap focus and close on Escape.
+
+### Pages
+
+- **Dashboard:** "Needs action" first (the four queue counts, each linking to its page), then today's rides, completed, cancelled and fares, then drivers online and active rides. Refreshes every 30 s.
+- **Live map:** MapLibre GL with the pack's `map.pmtiles` (Protomaps basemap v4 layers: `earth`, `water`, `landuse`, `roads`, `buildings`, `places`) drawn in brand colours. Online drivers as trike dots (yellow or green by trike colour) and active rides as pickup–drop-off lines. Clicking a driver or ride opens its card. Polls `/v1/admin/live` every 5 s.
+- **Verifications:** two tabs, drivers and discounts, oldest first. Each row opens the documents (signed links, which expire in 10 minutes; reopening fetches new ones) and Approve or Reject with an optional note.
+- **Accounts:** search with role and status filters. Each row offers Suspend (a required reason and an end date in the future), Ban (a required reason) and Reactivate. Admin rows are only actionable for super admins, and your own row never is.
+- **Appeals:** pending first; read the appeal text and the account's restriction, then Approve (restores the account) or Reject, with a note.
+- **Reports:** filter by status; set In progress, Resolved or Dismissed with a note.
+- **TODAs:** the list and a map. Create or edit a TODA (name, barangay, terminal by clicking the map, zone radius, active). Lines: draw a path by clicking points on the map (undo last point, clear), add named stops, mark the main line, save; delete with a confirm. Appoint a president from the TODA's member drivers. Invite a driver by account id.
+- **Schedule:** the colour-day schedule as a week grid of segments (start, end, allowed: none, yellow, green, both), validated as the API does before saving.
+- **Fares:** the version history (newest first, who made it, from when) and a "New version" form prefilled from the current one, with every field of `FareConfigSchema`, validated with the same schema before posting.
+- **Rides:** filter by status; each ride opens its event replay (each step, who did it, when, why) and, while active, an admin cancel with a required reason.
+- **Audit log:** newest first, 50 a page with "Older", filters by action prefix and actor; each row shows when, who, what and on which record, with its details.
+- **Admins** (super admins only; others are sent to the dashboard): the list with status, "Add admin" (email, name, temporary password), and Remove with a confirm. Your own row has no Remove.
+
+### Testing
+
+- Vitest + jsdom + Testing Library. Logic files (`src/lib/**`, `*.logic.ts`) are tested directly; pages are rendered with a fake API.
+- MapLibre needs WebGL, which jsdom lacks: the map component is replaced in page tests, and its style and GeoJSON builders are tested as plain functions.
+- `pnpm --filter @todago/admin build` must pass.
