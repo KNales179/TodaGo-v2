@@ -93,3 +93,14 @@ export function createTourStore(prefs: TourPrefs, scripts: Record<TourName, Phon
   return store
 }
 export type TourStore = ReturnType<typeof createTourStore>
+
+/**
+ * True when at least half the box is inside the window. A target scrolled off-screen counts as not showing, so the
+ * tour never dims a screen whose highlighted part can't be seen; it shows once the person scrolls to it.
+ */
+export function onScreen(box: Box, win: { width: number; height: number }): boolean {
+  if (box.w <= 0 || box.h <= 0) return false
+  const w = Math.min(box.x + box.w, win.width) - Math.max(box.x, 0)
+  const h = Math.min(box.y + box.h, win.height) - Math.max(box.y, 0)
+  return w > 0 && h > 0 && w * h >= 0.5 * box.w * box.h
+}

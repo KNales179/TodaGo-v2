@@ -5,6 +5,7 @@ import { fail } from '../../lib/errors.ts'
 import { Account } from '../accounts/account.model.ts'
 import { DriverProfile } from '../accounts/profiles.model.ts'
 import { checkCode, sendCode } from '../auth/codes.service.ts'
+import { showDemoCodes } from '../demo/active.ts'
 
 export async function requestPayoutChange(deps: AppDeps, accountId: mongoose.Types.ObjectId, gcashNumber: string) {
   const account = await Account.findById(accountId, { email: 1 }).lean()
@@ -12,7 +13,7 @@ export async function requestPayoutChange(deps: AppDeps, accountId: mongoose.Typ
   const res = await DriverProfile.updateOne({ accountId }, { 'payout.pendingGcash': gcashNumber })
   if (!res.matchedCount) fail(404, 'not_found')
   const code = await sendCode(deps, account, 'change_payout', { bind: gcashNumber, detail: gcashNumber.slice(-4) })
-  return { ok: true, ...(deps.config.demoMode ? { demoCode: code } : {}) }
+  return { ok: true, ...((await showDemoCodes(deps)) ? { demoCode: code } : {}) }
 }
 
 export async function confirmPayoutChange(deps: AppDeps, accountId: mongoose.Types.ObjectId, code: string): Promise<void> {

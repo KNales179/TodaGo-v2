@@ -16,6 +16,8 @@ import { seedPeople, seedTodas } from './seed-people.ts'
 const DAY = 86_400_000
 const LUCENA_OFFSET = 8 * 3_600_000
 const RESET_HOUR = 3
+/** resetDay while a seed is under way: earlier than any real day, so the reset step seeds again. */
+const SEEDING = '0000-00-00'
 
 /** The Lucena date whose 03:00 reset has most recently passed at `now`, as YYYY-MM-DD. */
 export const resetDayOf = (now: Date) => new Date(now.getTime() + LUCENA_OFFSET - RESET_HOUR * 3_600_000).toISOString().slice(0, 10)
@@ -39,6 +41,8 @@ export async function seedDemo(o: { now: Date; packsDir: string }): Promise<{ lo
   if (!pack) throw new Error(`pack_missing: no town pack under ${o.packsDir}`)
   await wipeDemo()
   const { now } = o
+  // The marker goes in first: a seed cut off part-way still counts as a demo, and the next sweep seeds it whole.
+  await DemoMeta.create({ key: 'demo', seededAt: now, resetDay: SEEDING })
   await FareVersion.create({ version: 1, ...DEFAULT_FARE_CONFIG, effectiveFrom: new Date(now.getTime() - 60 * DAY), createdBy: null })
   // Both colours all week, so the schedule never blocks the demo.
   await ScheduleConfig.create({ key: 'global', days: Object.fromEntries(WEEK_DAYS.map((d) => [d, [{ start: '00:00', end: '24:00', allowed: 'both' }]])) })
@@ -46,6 +50,6 @@ export async function seedDemo(o: { now: Date; packsDir: string }): Promise<{ lo
   await bump(TODA_PACK_KEY)
   const people = await seedPeople(now)
   await seedHistory(pack, now, people, people.admin)
-  await DemoMeta.create({ key: 'demo', seededAt: now, resetDay: resetDayOf(now) })
+  await DemoMeta.updateOne({ key: 'demo' }, { $set: { resetDay: resetDayOf(now) } })
   return { logins: DEMO_LOGINS }
 }

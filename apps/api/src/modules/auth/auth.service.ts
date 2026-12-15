@@ -10,6 +10,7 @@ import { Account, assertActive, isAdmin, toAccountOut, type AccountDoc } from '.
 import { DriverProfile, PassengerProfile } from '../accounts/profiles.model.ts'
 import { checkCode, issueResetToken, sendCode, useResetToken } from './codes.service.ts'
 import { RefreshToken } from './token.models.ts'
+import { showDemoCodes } from '../demo/active.ts'
 
 export const REFRESH_LIFE_MS = 30 * 24 * 3600_000
 
@@ -33,7 +34,7 @@ export async function register(deps: AppDeps, body: RegisterBody) {
   // The account exists either way: if the email can't go out (outage, daily cap), say so and let resend retry.
   try {
     const code = await sendCode(deps, account, 'verify_email')
-    return { account: toAccountOut(account), codeSent: true, ...(deps.config.demoMode ? { demoCode: code } : {}) }
+    return { account: toAccountOut(account), codeSent: true, ...((await showDemoCodes(deps)) ? { demoCode: code } : {}) }
   } catch (err) {
     console.error('sign-up code not sent:', err)
     return { account: toAccountOut(account), codeSent: false }
@@ -117,7 +118,7 @@ export async function resendVerify(deps: AppDeps, email: string) {
   const account = await Account.findOne({ email }).lean<AccountDoc>()
   if (!account || account.emailVerified) return { ok: true }
   const code = await sendCode(deps, account, 'verify_email')
-  return { ok: true, ...(deps.config.demoMode ? { demoCode: code } : {}) }
+  return { ok: true, ...((await showDemoCodes(deps)) ? { demoCode: code } : {}) }
 }
 
 /** Always answers ok, so nobody can learn which emails have accounts. */
@@ -127,7 +128,7 @@ export async function forgotPassword(deps: AppDeps, email: string) {
   if (!account || account.demo) return { ok: true }
   try {
     const code = await sendCode(deps, account, 'reset_password')
-    return { ok: true, ...(deps.config.demoMode ? { demoCode: code } : {}) }
+    return { ok: true, ...((await showDemoCodes(deps)) ? { demoCode: code } : {}) }
   } catch {
     return { ok: true }
   }

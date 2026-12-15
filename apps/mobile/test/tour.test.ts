@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { PHONE_TOURS } from '../src/features/tour/scripts.ts'
-import { createTourStore, type TourName } from '../src/features/tour/tour.store.ts'
+import { createTourStore, onScreen, type TourName } from '../src/features/tour/tour.store.ts'
 import { en } from '../src/lib/i18n/en.ts'
 import { fil } from '../src/lib/i18n/fil.ts'
 
@@ -116,5 +116,18 @@ describe('the tour store', () => {
     s.register(PHONE_TOURS.passenger[0]!.target, box(1))
     s.register(PHONE_TOURS.passenger[0]!.target, box(1)) // same box: no change
     expect(n).toBe(2)
+  })
+})
+
+describe('onScreen', () => {
+  const win = { width: 400, height: 800 }
+  it('counts a box that is (mostly) inside the window', () => {
+    expect(onScreen({ x: 10, y: 100, w: 300, h: 50 }, win)).toBe(true)
+    expect(onScreen({ x: 10, y: 770, w: 300, h: 50 }, win)).toBe(true) // 30 of 50 showing
+  })
+  it('does not count a box scrolled below or above the window, or barely peeking in', () => {
+    expect(onScreen({ x: 10, y: 900, w: 300, h: 50 }, win)).toBe(false)
+    expect(onScreen({ x: 10, y: -200, w: 300, h: 50 }, win)).toBe(false)
+    expect(onScreen({ x: 10, y: 790, w: 300, h: 50 }, win)).toBe(false) // 10 of 50 showing
   })
 })

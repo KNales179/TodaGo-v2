@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { useTestDb } from '../helpers/db.ts'
 import { DRIVER, lastCode, makeTestApp, PASSENGER } from '../helpers/app.ts'
+import { DemoMeta } from '../../src/modules/demo/demo-meta.model.ts'
 
 useTestDb()
 
@@ -97,7 +98,8 @@ describe('register and verify', () => {
     expect(t.deps.mailer.sent.length).toBe(2)
   })
 
-  it('demo mode returns demoCode', async () => {
+  it('demo mode returns demoCode, in a database the demo seeded', async () => {
+    await DemoMeta.create({ key: 'demo', seededAt: new Date(), resetDay: '2026-12-14' })
     const t = await registered({ demoMode: true })
     expect(t.res.body.demoCode).toBe(lastCode(t.deps.mailer.sent, PASSENGER.email))
   })
