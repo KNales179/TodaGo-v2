@@ -1,4 +1,4 @@
-# TODA-GO rules spec (stages 0 to 5)
+# TODA-GO rules spec (stages 0 to 6)
 
 Date: 2026-12-14. Design: `docs/rebuild-plan/index.html` (published at https://claude.ai/artifact/1yqmJVitxQQ286chzxmAkG). This file pins the exact rules that `packages/core` implements and tests. Values marked **(kept)** come from the old backend (`Backend/toda-go-backend`, read-only keepsake). Values marked **(new)** are decisions made for the rebuild; each one says why.
 
@@ -578,3 +578,93 @@ One Vite + React 19 + Tailwind 4 site in `apps/admin`, with the same brand (§7)
 - Vitest + jsdom + Testing Library. Logic files (`src/lib/**`, `*.logic.ts`) are tested directly; pages are rendered with a fake API.
 - MapLibre needs WebGL, which jsdom lacks: the map component is replaced in page tests, and its style and GeoJSON builders are tested as plain functions.
 - `pnpm --filter @todago/admin build` must pass.
+
+## 16. Demo mode, sample data and tours (stage 6)
+
+Two ways into the demo (design §2), and guided tours for passenger, driver and admin.
+
+**Done when:** a stranger can open each app cold, take the tour and finish a ride without help, with or without the server. Tested as: the phone's demo server runs a passenger ride and a driver ride to `completed` in node with a moved clock and no network; the API, seeded in demo mode, finishes a demo passenger's ride with the bot driver by sweeps alone; and each tour script's targets exist on the screens they name.
+
+### Sample data (`packages/demo`, `@todago/demo`)
+
+Pure TypeScript, consumed as source like core, shared by the API seed and the phone's demo.
+- **TODA lines (new, a ruling):** the plan said to reuse the route shapes from the old database, but §8 forbids connecting to it and no file in the old repos holds them. So six sample TODAs are built by `packages/demo/scripts/build-todas.ts`: each line is the road route (core `legRoute`, by distance) through real Lucena places from the town pack, simplified to within 8 m, and saved as `src/data/todas.json`. The terminals and stops are real places; the TODA names are invented (flowers and trees, e.g. "Sampaguita TODA"), so no real association is imitated.
+- **People:** invented names, plates (`DMO 101`…) and `+63917000xxxx` phones.
+- **Randomness:** one seeded generator (mulberry32), so the same seed gives the same data on every machine and in tests.
+- **Trips:** `sampleTrips(pack, todas, now, opts)` makes past rides along the sample lines, priced with core `quoteTrip` at the default fares, dated over the 30 days before `now`, about 85% completed and 15% cancelled.
+- **Driving:** `pointAlong(path, metres)` and `pathLengthM(path)`, used by the bot driver and the phone's simulated drivers. Demo speed is 10 m/s.
+- **Tours:** the step picker (below) is shared by the phone and the admin site.
+
+### Demo accounts on the server (`DEMO_MODE=true`)
+
+- **Seed:** `seedDemo(deps)` fills the database with fixed ids, so a visitor's access token stays valid across a reset:
+  - fares version 1; a schedule allowing both colours all week (so the schedule never blocks the demo);
+  - the six TODAs and their lines;
+  - the four demo logins: passenger (student discount, approved for a year), driver (approved, in the first TODA, with a GCash number), president (approved, president of the second TODA) and admin (an `admin`, not a super admin, with a fixed authenticator secret);
+  - three bot drivers; twelve sample drivers (two waiting for review) and twelve sample passengers (two discounts waiting for review);
+  - a month of ride history from `sampleTrips`, including rides for the demo passenger and driver, with events and some ratings;
+  - three reports (open, in progress, resolved), two pending appeals (a suspended passenger and a banned driver), and a few audit rows by the demo admin.
+- **Logins:** `passenger.demo@example.com`, `driver.demo@example.com`, `president.demo@example.com`, `admin.demo@example.com`, all with the password `demo-todago`. (`example.com` is reserved, so no real inbox is ever mailed.)
+- **`GET /v1/demo`** (public): `{ logins: [{ role, email, password, name }] }` in demo mode; 404 `not_found` otherwise. Both login screens show these, with a tap to fill them in.
+- **Codes on screen:** email codes already carry `demoCode` (§12). In demo mode, the demo admin's correct password answers `{ mfa: 'verify', mfaToken, demoCode }`, the current authenticator code, so the site can show it.
+- **Protected demo logins (new: `demo_locked`, 403):** so one visitor can't lock out the next, the four demo logins can't be suspended, banned or removed, can't have their verification or discount decided, and can't reset their password (`forgot-password` still answers 200 but sends nothing). Everything else they do is undone by the nightly reset.
+- **`MeOut.account.demo`:** true for the four demo logins, so the phone knows to use a pretend position in Lucena (below).
+- **Bot driver:** a sweep step, in demo mode only:
+  - A ride still `requested` 20 s after booking (`BOT_AFTER_MS`) is taken by a free bot: the bot goes online, is added to `offeredTo` and accepts through the normal accept, so seats, events and notifications are the real ones.
+  - The bot starts at the nearest sample TODA terminal within 3 km of the pickup (else 400 m from it) and drives the road route to the pickup at 10 m/s. Each sweep sends its position as a normal fix, so the passenger's map and the admin's live map move.
+  - At the pickup: `arrive`, then `board` 10 s later, then it drives the ride's route and sends `drop_off`.
+  - Cash: `confirm_paid` 5 s after drop-off. GCash: once the passenger says they've paid, or 60 s after drop-off.
+  - It greets the passenger in the chat once after accepting. After the ride it goes offline.
+  - Its progress is kept in a `BotRun` record (one per ride), so a restart carries on. A ride cancelled meanwhile ends its run.
+- **Nightly reset:** a sweep step, in demo mode only. At 03:00 Lucena time, once per Lucena day, every collection is emptied and the seed runs again; every socket is dropped. A demo database with no seed is seeded the same way on the first sweep.
+  - **Guard (new):** it never wipes a database that has accounts but no demo seed marker. Switching `DEMO_MODE` on against a real database does nothing but log a warning.
+- **Seed script:** `pnpm --filter @todago/api seed` runs the same seed against `MONGODB_URI`, with the same guard, and prints the logins.
+
+### "Try the demo" on the phone
+
+- **The town pack ships in the app:** the five files the phone reads (everything but `map.pmtiles`) and the manifest are bundled as assets (`.pak` files, copied by `pnpm --filter @todago/mobile bundle:pack`). On first open with no installed pack, the bundled copy is installed instead of downloaded. A test checks that the bundled files match `packs/lucena/manifest.json`. The download screen stays for the case where the install fails. Updates still arrive quietly through `/v1/sync`.
+- **Entry:**
+  - The welcome screen has "Try the demo"; it asks Passenger or Driver.
+  - While the server is waking, the intro shows "Try the demo while you wait" when nobody is signed in, so the demo never waits.
+  - Opens instantly, with no network.
+- **A local stand-in for the server:**
+  - `lib/demo/` holds a `DemoServer` in plain TypeScript (tested in node). It answers the same routes the app calls, with the same shapes and error codes, through a stand-in `fetch` that the app's session uses while the demo is on.
+  - A stand-in live connection delivers the same events (`ride:updated`, `ride:offer`, `ride:offer_withdrawn`, `chat:message`, `ride:driver_location`).
+  - Tokens stay in memory and are never saved.
+  - Routes the demo doesn't serve (sign-in, uploads, appeals) answer 403 `demo_only`, which the app explains.
+- **Sample data on the phone:** the six TODAs, the demo person (passenger "Bea Santos" with an approved student discount, or driver "Rico Mendoza" in Sampaguita TODA) and a month of history from `sampleTrips`, dated from today.
+- **Pretend position:** the demo passenger stands at a fixed point on Sampaguita TODA's main line. The demo driver starts at its terminal and moves only as the demo moves them.
+  - Server demo logins use the same pretend position when the phone's own position is outside Lucena or unknown. The driver's position is sent as normal fixes every 5 s.
+- **Passenger demo:**
+  - Quotes use core `quoteTrip` and `matchToda` on the phone, with the demo discount.
+  - Booking starts a simulated driver who accepts after 6 s, greets in the chat, and drives the real road route from the nearest sample terminal to the pickup at 10 m/s, sending its position every second.
+  - It then arrives, boards 4 s later, drives the ride's route and drops off.
+  - Cash: paid 3 s after drop-off. GCash: 2 s after "I've paid".
+  - Each passenger message gets one short canned reply.
+- **Driver demo:**
+  - Going online starts simulated passengers. The first request comes 3 s after going online, then one every 20 s, while the driver has free seats and fewer than 2 open offers. Each request is between two points on the driver's TODA lines.
+  - Offers expire like real ones (5 minutes).
+  - After accepting, the driver's trike drives itself to the next open stop at 10 m/s. The buttons work as on the server.
+  - A GCash passenger says they've paid 2 s after drop-off.
+  - A walk-in drives along the TODA's main line, so the meter runs; "Drop off" prices it with core `quoteFare` on `meterM`.
+  - Earnings sum the demo's completed rides and the sample history.
+- **Banner and leaving:** a banner reads "Demo — nothing leaves this phone", with "Leave demo". Leaving stops the timers, drops the demo server, clears the cached data and returns to the welcome screen. Closing the app also ends the demo, since nothing is saved.
+
+### Tours
+
+- **A script is a list of steps** `{ id, target, text }` (the admin's also has `path`). A step shows a dimmed background with a cut-out around its target, the text, and Next and Skip.
+- **Step picker (shared):** `tourStep(script, from, visible)` returns the first step at or after `from` whose target is showing, or null.
+  - Next moves `from` past the step shown.
+  - A step whose target never shows before a later step is shown is skipped. So one script works on every screen size, and a step waits for its screen (the quote sheet, the ride screen).
+  - Skip, or passing the last step, ends the tour and marks it seen.
+- **Phone:**
+  - Targets are wrapped in `TourTarget id=…`, which reports its on-screen box while a tour runs.
+  - The passenger tour covers: Where to, ride types, the fare and discount, payment, Book, the ride stepper, the driver card and chat, and paying.
+  - The driver tour covers: going online, the TODA zone and seats, an offer, the next-action button, the stop list, walk-ins and earnings.
+  - The driver's status card now names the TODA zone the server put them in.
+- **Admin site:** targets carry `data-tour=…`. The admin tour goes to each step's page itself: the dashboard's queues, the live map, a driver review, the discount tab, the TODA line editor, fares, and the audit log. A target that doesn't appear within 2 s is skipped.
+- **When it's offered:**
+  - Phone: on first open, after the intro, the welcome screen offers the tour once ("Take the tour" starts the passenger demo with its tour; "Not now"). Entering the demo starts that side's tour unless it was finished or skipped before.
+  - Admin site: after the first sign-in.
+  - Both: "How TODA-GO works", in the phone's settings and in the admin's rail, starts it again at any time.
+- **Text:** the phone's tour text is in English and Filipino; the admin's is English.
