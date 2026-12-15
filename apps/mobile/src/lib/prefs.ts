@@ -1,4 +1,5 @@
-// Settings kept on the phone (spec §14): language, appearance and saved places, in one small JSON file.
+// Settings kept on the phone (spec §14): language, appearance, saved places and which tours were offered or seen
+// (spec §16), in one small JSON file.
 // A tiny store screens subscribe to with useSyncExternalStore.
 import { File, Paths } from 'expo-file-system'
 import type { Lang } from './i18n/index.ts'
@@ -9,9 +10,13 @@ export interface Prefs {
   lang: Lang | null
   theme: ThemePref
   saved: SavedPlace[]
+  /** The welcome screen offers the tour once. */
+  tourOffered: boolean
+  /** Tours finished or skipped: entering the demo won't start these again. */
+  toursSeen: string[]
 }
 
-const DEFAULTS: Prefs = { lang: null, theme: 'system', saved: [] }
+const DEFAULTS: Prefs = { lang: null, theme: 'system', saved: [], tourOffered: false, toursSeen: [] }
 const file = () => new File(Paths.document, 'prefs.json')
 
 let prefs: Prefs = DEFAULTS

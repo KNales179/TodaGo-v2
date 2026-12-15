@@ -11,6 +11,7 @@ import { bookErrorAction, type PlaceResult } from '../../features/booking/bookin
 import { QuoteSheet, type QuoteChoice } from '../../features/booking/QuoteSheet.tsx'
 import { WhereTo } from '../../features/booking/WhereTo.tsx'
 import { MapView, type MapLine, type MapMarker } from '../../features/map/MapView.tsx'
+import { TourTarget } from '../../features/tour/TourTarget.tsx'
 import { ApiFailure } from '../../lib/api/http.ts'
 import { api, keys } from '../../lib/app.ts'
 import { errorMessage } from '../../lib/errors.ts'
@@ -121,7 +122,9 @@ export default function PassengerHome() {
                 {pickup?.label ?? (loc.status === 'locating' ? t('book.locating') : t('book.noLocation'))}
               </Txt>
             </Pressable>
-            <Button testID="where-to" label={t('book.whereTo')} onPress={() => setPicking('to')} size="lg" />
+            <TourTarget id="where-to" when={!picking}>
+              <Button testID="where-to" label={t('book.whereTo')} onPress={() => setPicking('to')} size="lg" />
+            </TourTarget>
           </SafeAreaView>
         </Sheet>
       )}

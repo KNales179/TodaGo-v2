@@ -101,7 +101,7 @@ export default function PassengerProfile() {
         </Card>
 
         {error ? <Txt tone="error">{error}</Txt> : null}
-        <Settings />
+        <Settings side="passenger" />
       </Screen>
       {saving ? (
         <WhereTo

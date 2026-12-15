@@ -9,6 +9,7 @@ import { Button, Txt } from '../../../components/ui/index.ts'
 import { MapView, type MapMarker } from '../../../features/map/MapView.tsx'
 import { rideLocal, rideView, type RideLocal } from '../../../features/ride/ride.logic.ts'
 import { CancelCard, FareLine, PayCard, PersonCard, RateCard, RideSteps } from '../../../features/ride/parts.tsx'
+import { TourTarget } from '../../../features/tour/TourTarget.tsx'
 import { ApiFailure } from '../../../lib/api/http.ts'
 import { api, keys } from '../../../lib/app.ts'
 import { errorMessage } from '../../../lib/errors.ts'
@@ -71,12 +72,24 @@ export default function PassengerRide() {
           <Txt testID="ride-title" size="section" accessibilityLiveRegion="polite">
             {t(v.titleKey)}
           </Txt>
-          {v.step !== null ? <RideSteps step={v.step} /> : null}
+          {v.step !== null ? (
+            <TourTarget id="ride-steps">
+              <RideSteps step={v.step} />
+            </TourTarget>
+          ) : null}
           {b.status === 'expired' ? <Txt tone="muted">{t('ride.expiredBody')}</Txt> : null}
           {b.status === 'cancelled' && b.cancelReason ? <Txt tone="muted">{b.cancelReason}</Txt> : null}
-          {b.driver ? <PersonCard person={b.driver} driver={b.driver} bookingId={b.id} canChat={v.canChat} /> : null}
+          {b.driver ? (
+            <TourTarget id="driver-card">
+              <PersonCard person={b.driver} driver={b.driver} bookingId={b.id} canChat={v.canChat} />
+            </TourTarget>
+          ) : null}
           <FareLine b={b} />
-          {b.status === 'awaiting_payment' ? <PayCard b={b} busy={busy} onPaid={() => run(async () => applyRide((await api.paid(b.id)).booking))} /> : null}
+          {b.status === 'awaiting_payment' ? (
+            <TourTarget id="pay">
+              <PayCard b={b} busy={busy} onPaid={() => run(async () => applyRide((await api.paid(b.id)).booking))} />
+            </TourTarget>
+          ) : null}
           {v.primary === 'rate' && !rated ? (
             <RateCard
               busy={busy}

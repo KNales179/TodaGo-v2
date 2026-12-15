@@ -1,12 +1,14 @@
-// Language, appearance and sign out, the same on both sides.
+// Language, appearance, "How TODA-GO works" and sign out, the same on both sides.
+import { router } from 'expo-router'
 import { useState, useSyncExternalStore } from 'react'
 import { Button, Card, Segmented, Txt } from '../../components/ui/index.ts'
 import { getLang, setLang, subscribeLang, type Lang } from '../../lib/i18n/index.ts'
 import { getPrefs, setPrefs, subscribePrefs, type ThemePref } from '../../lib/prefs.ts'
 import { signOutEverywhere } from '../../lib/push.ts'
 import { useT } from '../../lib/theme.ts'
+import { startTour } from '../tour/tour.ts'
 
-export function Settings() {
+export function Settings({ side }: { side: 'passenger' | 'driver' }) {
   const t = useT()
   const lang = useSyncExternalStore(subscribeLang, getLang)
   const theme = useSyncExternalStore(subscribePrefs, () => getPrefs().theme)
@@ -39,6 +41,16 @@ export function Settings() {
         ]}
         value={theme}
         onChange={(v) => void setPrefs({ theme: v })}
+      />
+      <Button
+        testID="how-it-works"
+        label={t('tour.how')}
+        variant="secondary"
+        onPress={() => {
+          // The tour starts over from the side's home screen (spec §16).
+          startTour(side)
+          router.replace(side === 'driver' ? '/driver' : '/passenger')
+        }}
       />
       <Button
         testID="sign-out"

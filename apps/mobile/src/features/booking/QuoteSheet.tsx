@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native'
 import { Badge, Button, Segmented, Sheet, Txt } from '../../components/ui/index.ts'
 import { km, peso } from '../../lib/format.ts'
 import { useT } from '../../lib/theme.ts'
+import { TourTarget } from '../tour/TourTarget.tsx'
 import { discountLine } from './booking.logic.ts'
 
 export type RideKind = 'CLASSIC' | 'GROUP' | 'SOLO'
@@ -51,15 +52,17 @@ export function QuoteSheet({
         <Button label={`‹ ${t('app.back')}`} variant="ghost" onPress={onBack} />
         {quote ? <Badge label={todaName ? t('book.todaLine', { name: todaName }) : t('book.anyToda')} /> : null}
       </View>
-      <Segmented<RideKind>
-        options={[
-          { value: 'CLASSIC', label: t('book.classic'), hint: t('book.classicHint') },
-          { value: 'GROUP', label: t('book.group'), hint: t('book.groupHint') },
-          { value: 'SOLO', label: t('book.solo'), hint: t('book.soloHint') },
-        ]}
-        value={choice.kind}
-        onChange={(kind) => onChoice({ ...choice, kind, option: 0, party: kind === 'GROUP' ? Math.max(2, choice.party) : 1 })}
-      />
+      <TourTarget id="ride-types">
+        <Segmented<RideKind>
+          options={[
+            { value: 'CLASSIC', label: t('book.classic'), hint: t('book.classicHint') },
+            { value: 'GROUP', label: t('book.group'), hint: t('book.groupHint') },
+            { value: 'SOLO', label: t('book.solo'), hint: t('book.soloHint') },
+          ]}
+          value={choice.kind}
+          onChange={(kind) => onChoice({ ...choice, kind, option: 0, party: kind === 'GROUP' ? Math.max(2, choice.party) : 1 })}
+        />
+      </TourTarget>
       {choice.kind === 'GROUP' ? (
         <View className="flex-row items-center justify-between">
           <Txt weight="medium">{t('book.party')}</Txt>
@@ -100,7 +103,7 @@ export function QuoteSheet({
           ))}
         </View>
       ) : null}
-      <View className="flex-row items-end justify-between">
+      <TourTarget id="fare" when={!!opt} className="flex-row items-end justify-between">
         <View className="gap-0.5">
           <Txt size="caption" tone="muted">
             {opt ? `${t('book.distance', { km: km(opt.distanceM) })} · ${choice.payment === 'cash' ? t('book.cash') : t('book.gcash')}` : t('app.loading')}
@@ -114,17 +117,21 @@ export function QuoteSheet({
         <Txt testID="fare-total" size="heading">
           {opt ? peso(opt.fare.total) : '—'}
         </Txt>
-      </View>
-      <Segmented<'cash' | 'gcash'>
-        options={[
-          { value: 'cash', label: t('book.cash') },
-          { value: 'gcash', label: t('book.gcash') },
-        ]}
-        value={choice.payment}
-        onChange={(payment) => onChoice({ ...choice, payment })}
-      />
+      </TourTarget>
+      <TourTarget id="payment">
+        <Segmented<'cash' | 'gcash'>
+          options={[
+            { value: 'cash', label: t('book.cash') },
+            { value: 'gcash', label: t('book.gcash') },
+          ]}
+          value={choice.payment}
+          onChange={(payment) => onChoice({ ...choice, payment })}
+        />
+      </TourTarget>
       {error ? <Txt tone="error">{error}</Txt> : null}
-      <Button testID="book" label={t('book.book')} onPress={onBook} loading={booking || loading} disabled={!quote || !canBook} disabledReason={cannotBookReason} size="lg" />
+      <TourTarget id="book" when={!!quote}>
+        <Button testID="book" label={t('book.book')} onPress={onBook} loading={booking || loading} disabled={!quote || !canBook} disabledReason={cannotBookReason} size="lg" />
+      </TourTarget>
     </Sheet>
   )
 }

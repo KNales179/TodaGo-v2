@@ -19,6 +19,7 @@ import { onSignedOut } from '../features/demo/demo.actions.ts'
 import { DemoBanner } from '../features/demo/DemoBanner.tsx'
 import { TryDemo } from '../features/demo/TryDemo.tsx'
 import { Intro } from '../features/intro/Intro.tsx'
+import { TourOverlay } from '../features/tour/TourOverlay.tsx'
 import { wakeStep } from '../features/intro/wake.logic.ts'
 import { PackDownload } from '../features/pack/PackDownload.tsx'
 import { queryClient, serverApi, session } from '../lib/app.ts'
@@ -149,6 +150,7 @@ export default function RootLayout() {
               {!online && !demo ? <Banner tone="error" text={t('app.offline')} /> : null}
               <DemoBanner />
               <Stack screenOptions={{ headerShown: false }} />
+              <TourOverlay />
             </LiveProvider>
           </QueryClientProvider>
         )}

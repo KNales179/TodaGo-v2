@@ -141,7 +141,7 @@ export default function DriverProfile() {
       ) : null}
 
       {error ? <Txt tone="error">{error}</Txt> : null}
-      <Settings />
+      <Settings side="driver" />
     </Screen>
   )
 }

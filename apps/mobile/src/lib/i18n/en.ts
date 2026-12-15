@@ -276,7 +276,7 @@ export const en = {
   'err.demo_locked': "Demo accounts can't change that.",
 
   // Demo (spec §16)
-  'demo.banner': 'Demo: nothing here is real, and it all stays on this phone.',
+  'demo.banner': 'Demo — nothing leaves this phone',
   'demo.leave': 'Leave demo',
   'demo.try': 'Try the demo',
   'demo.tryWhileWaiting': 'Try the demo while you wait',
@@ -290,6 +290,34 @@ export const en = {
   'demo.role.driver': 'Driver',
   'demo.role.president': 'TODA president',
   'demo.role.admin': 'Admin',
+
+  // Tours (spec §16)
+  'drv.zone': 'Zone: {name}',
+  'drv.noZone': 'Outside every TODA zone',
+  'tour.how': 'How TODA-GO works',
+  'tour.offerTitle': 'New to TODA-GO?',
+  'tour.offerBody': 'Take a short tour on a pretend ride. Nothing is booked for real.',
+  'tour.take': 'Take the tour',
+  'tour.notNow': 'Not now',
+  'tour.next': 'Next',
+  'tour.done': 'Done',
+  'tour.skip': 'Skip tour',
+  'tour.count': '{n} of {total}',
+  'tour.p.whereTo': 'Start here: tap Where to? and pick a place. Try SM City Lucena.',
+  'tour.p.types': 'Classic shares the trike with others going your way. Group is just your party. Solo is the whole trike for you.',
+  'tour.p.fare': "The fare follows the city's fare table, with your discount already taken off.",
+  'tour.p.payment': 'Pay the driver in cash, or by GCash at the end of the ride.',
+  'tour.p.book': 'Book ride sends the request to drivers of the TODA that serves your pickup.',
+  'tour.p.steps': 'Follow your ride here, step by step, from waiting to arriving.',
+  'tour.p.driver': 'Your driver, their trike and plate. Chat with them from here.',
+  'tour.p.pay': "At the end, pay the driver, then tap I've paid.",
+  'tour.d.online': 'Go online to get ride requests.',
+  'tour.d.zone': "The TODA zone you're in and your free seats. Requests come from your zone.",
+  'tour.d.offer': 'A ride request. Accept it, or skip it for another driver.',
+  'tour.d.action': 'One button for what comes next: arrived, on board, dropped off, paid.',
+  'tour.d.stops': 'With more than one ride, your stops in order. Move them up or down.',
+  'tour.d.walkin': 'Someone flagged you down? Start the meter for a walk-in.',
+  'tour.d.earnings': 'Your earnings, by day and by week.',
 } as const
 
 export type MsgKey = keyof typeof en

@@ -13,6 +13,7 @@ import { useFixSender } from '../../features/driver/useFixSender.ts'
 import { liveFare } from '../../features/driver/walkin.logic.ts'
 import { CancelCard } from '../../features/ride/parts.tsx'
 import { MapView, type MapMarker } from '../../features/map/MapView.tsx'
+import { TourTarget } from '../../features/tour/TourTarget.tsx'
 import { ApiFailure } from '../../lib/api/http.ts'
 import type { ProgressEvent } from '../../lib/api/client.ts'
 import { api, keys, queryClient } from '../../lib/app.ts'
@@ -124,30 +125,37 @@ export default function DriverHome() {
       <View className="h-44">{last || openStops.length ? <MapView centre={last ?? openStops[0]!.point} markers={markers} /> : <View className="flex-1 bg-surface" />}</View>
       <ScrollView contentContainerClassName="gap-4 p-5">
         <Card className="flex-row items-center justify-between gap-3">
-          <View className="flex-1">
+          <TourTarget id="driver-zone" when={!!s} className="flex-1">
             <Txt testID="driver-status" weight="semibold">
               {online ? t('drv.online') : t('drv.offline')}
             </Txt>
             {s ? (
-              <Txt size="caption" tone="muted">
-                {t('ride.seats', { used: s.capacityUsed, total: s.capacityTotal })}
-              </Txt>
+              <>
+                <Txt testID="driver-zone" size="caption" tone="muted" numberOfLines={1}>
+                  {s.zoneTodaId ? t('drv.zone', { name: todaName(s.zoneTodaId) ?? '…' }) : t('drv.noZone')}
+                </Txt>
+                <Txt size="caption" tone="muted">
+                  {t('ride.seats', { used: s.capacityUsed, total: s.capacityTotal })}
+                </Txt>
+              </>
             ) : null}
-          </View>
-          <Button
-            testID="driver-toggle"
-            label={online ? t('drv.goOffline') : t('drv.goOnline')}
-            variant={online ? 'secondary' : 'primary'}
-            onPress={toggle}
-            loading={busy === 'online'}
-            disabled={!s || !connected}
-            disabledReason={!connected ? t('app.offlineAction') : undefined}
-            size="lg"
-          />
+          </TourTarget>
+          <TourTarget id="driver-toggle" when={!!s}>
+            <Button
+              testID="driver-toggle"
+              label={online ? t('drv.goOffline') : t('drv.goOnline')}
+              variant={online ? 'secondary' : 'primary'}
+              onPress={toggle}
+              loading={busy === 'online'}
+              disabled={!s || !connected}
+              disabledReason={!connected ? t('app.offlineAction') : undefined}
+              size="lg"
+            />
+          </TourTarget>
         </Card>
         {error ? <Txt tone="error">{error}</Txt> : null}
 
-        {rides.map((b) =>
+        {rides.map((b, i) =>
           cancelling === b.id ? (
             <CancelCard key={b.id} role="driver" busy={busy === b.id} onClose={() => setCancelling(null)} onCancel={(reason) => void cancel(b.id, reason)} />
           ) : (
@@ -157,34 +165,38 @@ export default function DriverHome() {
               busy={busy === b.id}
               onAction={(e) => void progress(b, e)}
               onCancel={() => setCancelling(b.id)}
+              tour={i === 0}
               meterText={b.kind === 'WALK_IN' && b.status === 'on_trip' ? t('drv.meter', { km: km(b.meterM ?? 0), fare: peso(liveFare(b.meterM, cfg, new Date())) }) : null}
             />
           ),
         )}
 
         {openStops.length > 1 ? (
-          <Card className="gap-1">
-            <Txt weight="semibold">{t('drv.stops')}</Txt>
-            {openStops.map((x, i) => (
-              <StopRow key={x.id} s={x} next={i === 0} onUp={() => reorder(x.id, -1)} onDown={() => reorder(x.id, 1)} />
-            ))}
-          </Card>
+          <TourTarget id="stops">
+            <Card className="gap-1">
+              <Txt weight="semibold">{t('drv.stops')}</Txt>
+              {openStops.map((x, i) => (
+                <StopRow key={x.id} s={x} next={i === 0} onUp={() => reorder(x.id, -1)} onDown={() => reorder(x.id, 1)} />
+              ))}
+            </Card>
+          </TourTarget>
         ) : null}
 
         {online ? (
           <>
             <Txt size="section">{t('drv.offers')}</Txt>
             {open.length === 0 ? <Txt tone="muted">{t('drv.noOffers')}</Txt> : null}
-            {open.map((o) => (
-              <OfferCard
-                key={o.bookingId}
-                o={o}
-                todaName={todaName(o.todaId)}
-                seats={{ used: s?.capacityUsed ?? 0, total: s?.capacityTotal ?? 4 }}
-                busy={busy === o.bookingId}
-                onAccept={() => void accept(o)}
-                onSkip={() => void skip(o)}
-              />
+            {open.map((o, i) => (
+              <TourTarget key={o.bookingId} id="offer" when={i === 0}>
+                <OfferCard
+                  o={o}
+                  todaName={todaName(o.todaId)}
+                  seats={{ used: s?.capacityUsed ?? 0, total: s?.capacityTotal ?? 4 }}
+                  busy={busy === o.bookingId}
+                  onAccept={() => void accept(o)}
+                  onSkip={() => void skip(o)}
+                />
+              </TourTarget>
             ))}
             {walkIn ? (
               <Card className="gap-3">
@@ -196,7 +208,9 @@ export default function DriverHome() {
                 </View>
               </Card>
             ) : (
-              <Button testID="walkin" label={t('drv.walkIn')} variant="secondary" onPress={() => setWalkIn(true)} size="lg" />
+              <TourTarget id="walkin">
+                <Button testID="walkin" label={t('drv.walkIn')} variant="secondary" onPress={() => setWalkIn(true)} size="lg" />
+              </TourTarget>
             )}
           </>
         ) : null}

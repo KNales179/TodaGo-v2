@@ -5,14 +5,20 @@ import { queryClient, session } from '../../lib/app.ts'
 import { enterDemo, isDemo, leaveDemo } from '../../lib/demo/mode.ts'
 import { demoTokens, type DemoRole } from '../../lib/demo/world.ts'
 import { getTown } from '../../lib/pack/town-store.ts'
+import { endTour, startTour, startTourIfNew } from '../tour/tour.ts'
 
-/** False when there's no town pack to run the demo on. */
-export async function startDemo(role: DemoRole, opts: { navigate: boolean }): Promise<boolean> {
+/**
+ * False when there's no town pack to run the demo on. Starts that side's tour unless it was finished or skipped
+ * before (spec §16); `tour: 'always'` starts it regardless ("Take the tour").
+ */
+export async function startDemo(role: DemoRole, opts: { navigate: boolean; tour?: 'always' }): Promise<boolean> {
   const town = getTown()
   if (!town) return false
   queryClient.clear()
   enterDemo(role, town)
   await session.signIn(demoTokens(role))
+  if (opts.tour === 'always') startTour(role)
+  else startTourIfNew(role)
   if (opts.navigate) {
     if (router.canDismiss()) router.dismissAll()
     router.replace('/')
@@ -29,6 +35,8 @@ export const stopDemo = () => session.signOut()
  */
 export async function onSignedOut(): Promise<boolean> {
   if (!isDemo()) return false
+  // Left mid-tour: the tour stops, but isn't marked seen.
+  endTour(false)
   leaveDemo()
   return !!(await session.restore())
 }

@@ -8,6 +8,7 @@ import { useT } from '../../lib/theme.ts'
 import { rideView } from '../ride/ride.logic.ts'
 import { PersonCard } from '../ride/parts.tsx'
 import { offerExpired, secondsLeft } from './offers.logic.ts'
+import { TourTarget } from '../tour/TourTarget.tsx'
 
 const KIND_KEY = { CLASSIC: 'book.classic', GROUP: 'book.group', SOLO: 'book.solo', WALK_IN: 'drv.walkIn' } as const
 
@@ -59,7 +60,7 @@ export function OfferCard({ o, todaName, seats, onAccept, onSkip, busy }: { o: O
 
 const ACTION_KEY = { arrive: 'drv.arrive', board: 'drv.board', drop_off: 'drv.dropOff', confirm_paid: 'drv.confirmPaid' } as const
 
-export function DriverRideCard({ b, onAction, onCancel, busy, meterText }: { b: BookingOut; onAction: (e: keyof typeof ACTION_KEY) => void; onCancel: () => void; busy: boolean; meterText?: string | null }) {
+export function DriverRideCard({ b, onAction, onCancel, busy, meterText, tour = false }: { b: BookingOut; onAction: (e: keyof typeof ACTION_KEY) => void; onCancel: () => void; busy: boolean; meterText?: string | null; tour?: boolean }) {
   const t = useT()
   const v = rideView(b, 'driver', Date.now())
   const action = v.primary && v.primary in ACTION_KEY ? (v.primary as keyof typeof ACTION_KEY) : null
@@ -74,7 +75,11 @@ export function DriverRideCard({ b, onAction, onCancel, busy, meterText }: { b: 
       </Txt>
       {meterText ? <Txt weight="semibold">{meterText}</Txt> : b.fare ? <Txt weight="semibold">{peso(b.fare.total)}</Txt> : null}
       {b.passenger && b.kind !== 'WALK_IN' ? <PersonCard person={b.passenger} bookingId={b.id} canChat={v.canChat} /> : null}
-      {action ? <Button testID={`ride-action-${action}`} label={t(ACTION_KEY[action])} onPress={() => onAction(action)} loading={busy} size="lg" /> : null}
+      {action ? (
+        <TourTarget id="ride-action" when={tour}>
+          <Button testID={`ride-action-${action}`} label={t(ACTION_KEY[action])} onPress={() => onAction(action)} loading={busy} size="lg" />
+        </TourTarget>
+      ) : null}
       {v.canCancel ? <Button label={t('ride.cancel')} variant="ghost" onPress={onCancel} disabled={busy} /> : null}
     </Card>
   )
