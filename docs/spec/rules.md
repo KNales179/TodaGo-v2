@@ -531,7 +531,7 @@ One Vite + React 19 + Tailwind 4 site in `apps/admin`, with the same brand (§7)
   - "Today" is the Lucena calendar day (UTC+8), by `requestedAt`. `fareTotal` sums `fare.total` of completed rides.
   - `openReports` counts `open` and `in_progress`. `pendingAppeals` counts `pending`.
 - **`GET /v1/admin/live`** (admin): online drivers seen in the last 2 minutes with a position (`accountId, name, plate, trikeColor, point, capacityUsed, capacityTotal, lastSeenAt`), and active rides (`id, status, pickup, dropoff, driverAccountId`). Capped at 500 each. The site polls it every 5 s.
-- **`GET /v1/admin/accounts`** (admin): `?q=&role=&status=&before=`, 50 a page, newest first, with `nextBefore`.
+- **`GET /v1/admin/accounts`** (admin): `?q=&role=&status=&before=&todaId=`, 50 a page, newest first, with `nextBefore`. `todaId` keeps only that TODA's member drivers (the president picker).
   - `q` matches the start of the email, or any part of the profile name or phone, case-insensitive, with regex characters escaped. At most 80 characters.
   - Each row: `id, email, roles, status, statusReason, suspendedUntil, name, phone, createdAt`.
 - **`GET /v1/admin/admins`** (super admin): every account holding `admin` or `superAdmin`, with its status.

@@ -13,13 +13,13 @@ import { Login } from '../pages/Login.tsx'
 import { Reports } from '../pages/Reports.tsx'
 import { Rides } from '../pages/Rides.tsx'
 import { Schedule } from '../pages/Schedule.tsx'
-import { Todas } from '../pages/Todas.tsx'
 import { Verifications } from '../pages/Verifications.tsx'
 import { useAuth } from './context.tsx'
 import { Shell } from './Shell.tsx'
 
 // Map pages carry MapLibre (most of the bundle), so they load when opened.
 const LiveMap = lazy(() => import('../pages/LiveMap.tsx').then((m) => ({ default: m.LiveMap })))
+const Todas = lazy(() => import('../pages/Todas.tsx').then((m) => ({ default: m.Todas })))
 
 const loading = <Spinner label="Loading…" />
 const later = (el: ReactNode) => <Suspense fallback={loading}>{el}</Suspense>
@@ -59,7 +59,7 @@ export function SiteRoutes() {
         <Route path="accounts" element={<Accounts />} />
         <Route path="appeals" element={<Appeals />} />
         <Route path="reports" element={<Reports />} />
-        <Route path="todas" element={<Todas />} />
+        <Route path="todas" element={later(<Todas />)} />
         <Route path="schedule" element={<Schedule />} />
         <Route path="fares" element={<Fares />} />
         <Route path="rides" element={<Rides />} />

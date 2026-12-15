@@ -134,6 +134,20 @@ describe('GET /v1/admin/accounts', () => {
   })
 })
 
+describe('GET /v1/admin/accounts?todaId', () => {
+  it("lists a TODA's member drivers", async () => {
+    const t = makeTestApp()
+    const admin = await seedAccount(t.deps, 'admin')
+    const todaId = String(new mongoose.Types.ObjectId())
+    const member = await seedAccount(t.deps, 'driver', { todaId })
+    await seedAccount(t.deps, 'driver')
+    const res = await t.http.get(`/v1/admin/accounts?todaId=${todaId}`).set(admin.auth)
+    expect(res.status).toBe(200)
+    expect(res.body.items.map((r: { id: string }) => r.id)).toEqual([member.id])
+    expect((await t.http.get('/v1/admin/accounts?todaId=nope').set(admin.auth)).status).toBe(400)
+  })
+})
+
 describe('admins: list and removal (super admin only)', () => {
   it('lists every admin and super admin', async () => {
     const t = makeTestApp()

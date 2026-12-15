@@ -30,6 +30,8 @@ const AccountsQuery = z.object({
   role: z.enum(ROLES).optional(),
   status: z.enum(['active', 'suspended', 'banned']).optional(),
   before: z.string().regex(/^[a-f0-9]{24}$/i, 'Not an id').optional(),
+  /** Only drivers who belong to this TODA (the president picker). */
+  todaId: z.string().regex(/^[a-f0-9]{24}$/i, 'Not an id').optional(),
 })
 
 interface Person {
@@ -125,7 +127,12 @@ export function adminRoutes(r: Registry, deps: AppDeps): void {
       const filter: Record<string, unknown> = {}
       if (q.role) filter.roles = q.role
       if (q.status) filter.status = q.status
-      if (q.before) filter._id = { $lt: new mongoose.Types.ObjectId(q.before) }
+      const ands: Record<string, unknown>[] = []
+      if (q.before) ands.push({ _id: { $lt: new mongoose.Types.ObjectId(q.before) } })
+      if (q.todaId) {
+        const members = await DriverProfile.find({ todaId: new mongoose.Types.ObjectId(q.todaId) }, { accountId: 1 }).limit(1000).lean()
+        ands.push({ _id: { $in: members.map((m) => m.accountId) } })
+      }
       if (q.q) {
         const part = new RegExp(escapeRegex(q.q), 'i')
         const prefix = new RegExp(`^${escapeRegex(q.q.toLowerCase())}`)
@@ -134,8 +141,9 @@ export function adminRoutes(r: Registry, deps: AppDeps): void {
           PassengerProfile.find(people, { accountId: 1 }).limit(1000).lean(),
           DriverProfile.find(people, { accountId: 1 }).limit(1000).lean(),
         ])
-        filter.$or = [{ email: prefix }, { displayName: part }, { _id: { $in: [...ps, ...ds].map((p) => p.accountId) } }]
+        ands.push({ $or: [{ email: prefix }, { displayName: part }, { _id: { $in: [...ps, ...ds].map((p) => p.accountId) } }] })
       }
+      if (ands.length) filter.$and = ands
       const rows = await Account.find(filter).sort({ _id: -1 }).limit(PAGE + 1).lean<AccountDoc[]>()
       const page = rows.slice(0, PAGE)
       const ids = page.map((a) => a._id)
