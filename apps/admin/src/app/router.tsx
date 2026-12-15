@@ -1,5 +1,5 @@
 // Every page of the staff site (spec §15). Pages need a signed-in admin; Admins needs a super admin.
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { Spinner } from '../components/ui.tsx'
 import { isSuper } from '../lib/auth.logic.ts'
@@ -9,7 +9,6 @@ import { Appeals } from '../pages/Appeals.tsx'
 import { Audit } from '../pages/Audit.tsx'
 import { Dashboard } from '../pages/Dashboard.tsx'
 import { Fares } from '../pages/Fares.tsx'
-import { LiveMap } from '../pages/LiveMap.tsx'
 import { Login } from '../pages/Login.tsx'
 import { Reports } from '../pages/Reports.tsx'
 import { Rides } from '../pages/Rides.tsx'
@@ -18,6 +17,12 @@ import { Todas } from '../pages/Todas.tsx'
 import { Verifications } from '../pages/Verifications.tsx'
 import { useAuth } from './context.tsx'
 import { Shell } from './Shell.tsx'
+
+// Map pages carry MapLibre (most of the bundle), so they load when opened.
+const LiveMap = lazy(() => import('../pages/LiveMap.tsx').then((m) => ({ default: m.LiveMap })))
+
+const loading = <Spinner label="Loading…" />
+const later = (el: ReactNode) => <Suspense fallback={loading}>{el}</Suspense>
 
 function RequireStaff({ children }: { children: ReactNode }) {
   const { status } = useAuth()
@@ -49,7 +54,7 @@ export function SiteRoutes() {
         }
       >
         <Route index element={<Dashboard />} />
-        <Route path="live" element={<LiveMap />} />
+        <Route path="live" element={later(<LiveMap />)} />
         <Route path="verifications" element={<Verifications />} />
         <Route path="accounts" element={<Accounts />} />
         <Route path="appeals" element={<Appeals />} />
