@@ -8,8 +8,11 @@ These flows drive the app the way a person would. They run on your machine, not 
 - **Two demo accounts:**
   - A passenger: `PASSENGER_EMAIL` and `PASSENGER_PASSWORD`.
   - An approved driver who is in a TODA and has a GCash number: `DRIVER_EMAIL` and `DRIVER_PASSWORD`.
-  - Stage 6 seeds these accounts. Until then, create them with the sign-up flow and approve the driver in the admin site.
+  - The demo seed (`pnpm --filter @todago/api seed`) makes both: `passenger.demo@example.com` and `driver.demo@example.com`, password `demo-todago`.
 - **[Maestro](https://maestro.mobile.dev)**, installed.
+
+The two **phone demo** flows (stage 6) need none of this: one emulator, the app installed, no API. Location
+permission isn't asked for in the phone demo.
 
 ## Run
 
@@ -22,6 +25,10 @@ wait
 # One emulator at a time:
 maestro test -e EMAIL=new@demo.ph .maestro/signup.yaml
 maestro test -e PASSENGER_EMAIL=p@demo.ph -e PASSENGER_PASSWORD=demo1234 .maestro/cancel.yaml
+
+# The phone demo, no server (each takes a few minutes: the simulated trike drives at 10 m/s):
+maestro test .maestro/demo-passenger.yaml
+maestro test .maestro/demo-driver.yaml
 ```
 
 The passenger flow waits up to 2 minutes for a driver, so start the driver flow within that time.
@@ -34,3 +41,6 @@ The passenger flow waits up to 2 minutes for a driver, so start the driver flow 
 | `passenger-book.yaml` | Log in, search Pacific Mall, book a Classic ride in cash, follow it to "You have arrived", rate 5 stars |
 | `driver-accept-ride.yaml` | Log in, go online, accept the offer, then Arrived → On board → Dropped off → Payment received |
 | `cancel.yaml` | Book, then cancel with a reason |
+| `demo-passenger.yaml` | Fresh install, Try the demo as a passenger, skip the tour, book SM City, ride to "You have arrived", rate, leave the demo |
+| `demo-driver.yaml` | Fresh install, Try the demo as a driver, skip the tour, go online, accept the first request, Arrived → On board → Dropped off → Payment received, leave the demo |
+| `_try-demo.yaml` | Shared: opens the phone demo as `ROLE` from the intro or the welcome screen |

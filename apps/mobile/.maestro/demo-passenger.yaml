@@ -1,0 +1,48 @@
+appId: ph.todago.app
+name: Phone demo, passenger - skip the tour, book a ride and finish it, with no server
+---
+- runFlow:
+    file: _try-demo.yaml
+    env:
+      ROLE: passenger
+# Entering the demo starts the passenger tour; skip it.
+- extendedWaitUntil:
+    visible:
+      id: "tour-skip"
+    timeout: 15000
+- tapOn:
+    id: "tour-skip"
+- tapOn:
+    id: "where-to"
+- inputText: "SM City"
+- tapOn:
+    id: "result-0"
+- extendedWaitUntil:
+    visible:
+      id: "fare-total"
+    timeout: 15000
+- tapOn:
+    id: "book"
+# The simulated driver takes it within seconds, drives to the pickup and then to the drop-off at 10 m/s.
+- extendedWaitUntil:
+    visible:
+      id: "ride-title"
+      text: "Driver is on the way"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "ride-title"
+      text: "You have arrived"
+    timeout: 900000
+- tapOn:
+    id: "star-5"
+- tapOn:
+    id: "rate-send"
+- assertVisible: "Thanks for rating!"
+- assertVisible:
+    id: "ride-again"
+- tapOn: "Leave demo"
+- extendedWaitUntil:
+    visible:
+      id: "go-login"
+    timeout: 15000

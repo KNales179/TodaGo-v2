@@ -1,0 +1,62 @@
+appId: ph.todago.app
+name: Phone demo, driver - skip the tour, go online, accept a request and drive it through, with no server
+---
+- runFlow:
+    file: _try-demo.yaml
+    env:
+      ROLE: driver
+- extendedWaitUntil:
+    visible:
+      id: "tour-skip"
+    timeout: 15000
+- tapOn:
+    id: "tour-skip"
+- extendedWaitUntil:
+    visible: "You're offline"
+    timeout: 15000
+- tapOn:
+    id: "driver-toggle"
+- extendedWaitUntil:
+    visible: "You're online"
+    timeout: 15000
+# Simulated passengers send the first request about 3 s after going online.
+- extendedWaitUntil:
+    visible:
+      id: "offer-accept-.*"
+    timeout: 60000
+- tapOn:
+    id: "offer-accept-.*"
+- extendedWaitUntil:
+    visible:
+      id: "ride-action-arrive"
+    timeout: 15000
+- tapOn:
+    id: "ride-action-arrive"
+- extendedWaitUntil:
+    visible:
+      id: "ride-action-board"
+    timeout: 15000
+- tapOn:
+    id: "ride-action-board"
+- extendedWaitUntil:
+    visible:
+      id: "ride-action-drop_off"
+    timeout: 15000
+- tapOn:
+    id: "ride-action-drop_off"
+# The first request pays cash.
+- extendedWaitUntil:
+    visible:
+      id: "ride-action-confirm_paid"
+    timeout: 15000
+- tapOn:
+    id: "ride-action-confirm_paid"
+- extendedWaitUntil:
+    notVisible:
+      id: "ride-action-confirm_paid"
+    timeout: 15000
+- tapOn: "Leave demo"
+- extendedWaitUntil:
+    visible:
+      id: "go-login"
+    timeout: 15000
