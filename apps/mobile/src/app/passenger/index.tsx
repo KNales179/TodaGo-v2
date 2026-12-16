@@ -14,6 +14,7 @@ import { MapView, type MapLine, type MapMarker } from '../../features/map/MapVie
 import { TourTarget } from '../../features/tour/TourTarget.tsx'
 import { ApiFailure } from '../../lib/api/http.ts'
 import { api, keys } from '../../lib/app.ts'
+import { todasQuery } from '../../lib/saved-data.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { applyRide } from '../../lib/live/LiveProvider.tsx'
 import { useMyLocation } from '../../lib/location.ts'
@@ -29,7 +30,7 @@ export default function PassengerHome() {
   const loc = useMyLocation()
   const active = useQuery({ queryKey: keys.active, queryFn: api.active })
   const me = useQuery({ queryKey: keys.me, queryFn: api.me })
-  const todas = useQuery({ queryKey: ['todas'], queryFn: api.todas, staleTime: 3_600_000 })
+  const todas = useQuery({ queryKey: ['todas'], queryFn: todasQuery, staleTime: 3_600_000 })
   const [from, setFrom] = useState<Place | null>(null)
   const [to, setTo] = useState<Place | null>(null)
   const [picking, setPicking] = useState<'from' | 'to' | null>(null)

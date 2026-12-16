@@ -30,6 +30,7 @@ import { LiveProvider } from '../lib/live/LiveProvider.tsx'
 import { setOnline, useOnline } from '../lib/online.ts'
 import { openTown, refreshTownQuietly } from '../lib/pack/town-store.ts'
 import { loadPrefs } from '../lib/prefs.ts'
+import { refreshSavedData } from '../lib/saved-data.ts'
 import { useMode, useT } from '../lib/theme.ts'
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined)
@@ -70,6 +71,7 @@ export default function RootLayout() {
           await serverApi.health()
           setAnsweredAt(Date.now())
           setOnline(true)
+          void refreshSavedData()
           const sync = await serverApi.sync().catch(() => null)
           void refreshTownQuietly(sync?.townPack ?? null).catch(() => undefined)
           return

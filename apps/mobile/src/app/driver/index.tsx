@@ -17,6 +17,7 @@ import { TourTarget } from '../../features/tour/TourTarget.tsx'
 import { ApiFailure } from '../../lib/api/http.ts'
 import type { ProgressEvent } from '../../lib/api/client.ts'
 import { api, keys, queryClient } from '../../lib/app.ts'
+import { faresQuery, todasQuery } from '../../lib/saved-data.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { km, peso } from '../../lib/format.ts'
 import { applyRide } from '../../lib/live/LiveProvider.tsx'
@@ -39,8 +40,8 @@ export default function DriverHome() {
     refetchInterval: (q) => (q.state.data?.items.some((b) => b.kind === 'WALK_IN' && b.status === 'on_trip') ? 10_000 : false),
   })
   const stops = useQuery({ queryKey: keys.stops, queryFn: api.stops, enabled: (active.data?.items.length ?? 0) > 0 })
-  const fares = useQuery({ queryKey: ['fares'], queryFn: api.fares, staleTime: 3_600_000 })
-  const todas = useQuery({ queryKey: ['todas'], queryFn: api.todas, staleTime: 3_600_000 })
+  const fares = useQuery({ queryKey: ['fares'], queryFn: faresQuery, staleTime: 3_600_000 })
+  const todas = useQuery({ queryKey: ['todas'], queryFn: todasQuery, staleTime: 3_600_000 })
   const { last, denied } = useFixSender(online)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
