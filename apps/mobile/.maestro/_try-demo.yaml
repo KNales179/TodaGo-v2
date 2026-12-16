@@ -1,4 +1,5 @@
-# Opens the phone demo from a fresh install, with no server needed (spec §16). Pass ROLE: passenger or driver.
+# Opens the phone demo from a fresh install (spec §16). Pass ROLE: passenger or driver. The first open downloads the
+# town pack, so `pnpm packs:serve` must be running on the computer the app was started from.
 appId: ph.todago.app
 ---
 - launchApp:
@@ -11,10 +12,17 @@ appId: ph.todago.app
     commands:
       - tapOn:
           id: "intro"
+# First open: download Lucena.
+- extendedWaitUntil:
+    visible:
+      id: "pack-download"
+    timeout: 30000
+- tapOn:
+    id: "pack-download"
 - extendedWaitUntil:
     visible:
       id: "demo-${ROLE}"
-    timeout: 60000
+    timeout: 120000
 # First open on the welcome screen: the one-time tour offer. Not now: the demo starts its own tour.
 - runFlow:
     when:

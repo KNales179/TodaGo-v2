@@ -26,7 +26,23 @@ pnpm test        # every package's tests
 pnpm typecheck
 pnpm build
 pnpm dev         # run apps in watch mode
+pnpm packs:serve # serve the town pack on port 4100 (what phones download on first open)
+pnpm pack:map    # rebuild the map page and add it, with the fonts, to packs/lucena
 ```
+
+### Testing the phone app locally
+
+1. `pnpm packs:serve` in one terminal.
+2. In another: `cd apps/mobile`, then `npx expo start --clear`. Always start Expo from `apps/mobile`, never from the repo root.
+3. Scan the QR code with Expo Go (phone and computer on the same Wi-Fi), or press `w` for the browser.
+
+The first open needs the internet: the app downloads Lucena (about 5 MB: the map, fonts, places, roads and fares) from
+the pack server and then works offline. In development the phone finds both the pack server (port 4100) and the API
+(port 4000) on the computer running Expo. To point elsewhere, set `EXPO_PUBLIC_PACK_URL` (the folder holding
+`lucena/`) and `EXPO_PUBLIC_API_URL` before starting Expo.
+
+The map is Sakto's: MapLibre GL JS drawing the pack's `map.pmtiles` inside a WebView (an iframe in the browser), with
+a **3D** button that tilts it. TODAs and fares from the server are saved on the phone, so they still show offline.
 
 ## Demo mode
 
@@ -34,9 +50,9 @@ There are two ways to try TODA-GO.
 
 ### On the phone, with no server
 
-Open the app and tap **Try the demo**, as a passenger or as a driver. The welcome screen offers it, and so does the intro while the server wakes up. Everything runs on the phone:
+Open the app (after its one-time download) and tap **Try the demo**, as a passenger or as a driver. The welcome screen offers it, and so does the intro while the server wakes up. Everything runs on the phone:
 - a pretend server with a simulated driver or simulated passengers;
-- the Lucena town pack, which ships inside the app.
+- the Lucena town pack, downloaded on the first open.
 
 Nothing is saved or sent anywhere. **Leave demo** in the banner, or closing the app, ends it.
 
@@ -75,4 +91,3 @@ Demo accounts can't be banned, demoted or have their password reset.
 - **Admin tour:** offered after the first sign-in.
 - **Run again:** "How TODA-GO works", in the phone's settings or the admin rail, starts a tour again.
 
-After a new town pack is built, copy it into the app with `pnpm --filter @todago/mobile bundle:pack`.
