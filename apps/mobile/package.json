@@ -57,8 +57,7 @@
     "android": "expo start --android",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "bundle:pack": "node scripts/bundle-pack.mjs"
+    "test": "vitest run"
   },
   "private": true
 }

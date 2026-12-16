@@ -1,5 +1,5 @@
 // The root: fonts, settings and session, the intro while the server wakes (with the phone demo to try meanwhile),
-// the bundled town pack or the first-open download, then the app with its providers (spec §14, §16).
+// the first-open download of the town pack, then the app with its providers (spec §14, §16).
 import '../global.css'
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter'
 import { Montserrat_700Bold, Montserrat_800ExtraBold } from '@expo-google-fonts/montserrat'
@@ -28,7 +28,6 @@ import { useDemo } from '../lib/demo/mode.ts'
 import { langFromLocale, setLang } from '../lib/i18n/index.ts'
 import { LiveProvider } from '../lib/live/LiveProvider.tsx'
 import { setOnline, useOnline } from '../lib/online.ts'
-import { installBundledPack } from '../lib/pack/bundled.ts'
 import { openTown, refreshTownQuietly } from '../lib/pack/town-store.ts'
 import { loadPrefs } from '../lib/prefs.ts'
 import { useMode, useT } from '../lib/theme.ts'
@@ -55,9 +54,7 @@ export default function RootLayout() {
     void (async () => {
       const prefs = await loadPrefs()
       setLang(prefs.lang ?? langFromLocale(getLocales()[0]?.languageTag ?? null))
-      const town = installBundledPack()
-        .catch(() => false)
-        .then(() => openTown().catch(() => false))
+      const town = openTown().catch(() => false)
       const [, hasTown] = await Promise.all([session.restore(), town])
       setBoot({ hasTown })
     })()
@@ -126,7 +123,7 @@ export default function RootLayout() {
 
   const theme = [{ flex: 1 }, vars(cssVars(mode))]
   const opening = !demo && (!boot || step === 'intro' || step === 'idle' || step === 'idle_waking')
-  // While the server wakes, the phone demo runs on the bundled pack with no server at all (spec §16).
+  // While the server wakes, the phone demo runs on the downloaded pack with no server at all (spec §16).
   const tryMeanwhile = boot?.hasTown ? (
     <View className="gap-3">
       <Txt weight="semibold" className="text-center">

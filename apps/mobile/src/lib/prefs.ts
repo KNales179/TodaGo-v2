@@ -1,7 +1,7 @@
 // Settings kept on the phone (spec §14): language, appearance, saved places and which tours were offered or seen
 // (spec §16), in one small JSON file.
 // A tiny store screens subscribe to with useSyncExternalStore.
-import { File, Paths } from 'expo-file-system'
+import { readText, writeText } from './storage/text-store.ts'
 import type { Lang } from './i18n/index.ts'
 import type { SavedPlace } from './saved-places.ts'
 
@@ -14,10 +14,12 @@ export interface Prefs {
   tourOffered: boolean
   /** Tours finished or skipped: entering the demo won't start these again. */
   toursSeen: string[]
+  /** Sakto's 3D view on the map; flat by default. */
+  mapTilt: boolean
 }
 
-const DEFAULTS: Prefs = { lang: null, theme: 'system', saved: [], tourOffered: false, toursSeen: [] }
-const file = () => new File(Paths.document, 'prefs.json')
+const DEFAULTS: Prefs = { lang: null, theme: 'system', saved: [], tourOffered: false, toursSeen: [], mapTilt: false }
+const FILE = 'prefs.json'
 
 let prefs: Prefs = DEFAULTS
 const listeners = new Set<() => void>()
@@ -30,8 +32,8 @@ export function subscribePrefs(fn: () => void): () => void {
 
 export async function loadPrefs(): Promise<Prefs> {
   try {
-    const f = file()
-    if (f.exists) prefs = { ...DEFAULTS, ...(JSON.parse(await f.text()) as Partial<Prefs>) }
+    const text = await readText(FILE)
+    prefs = text ? { ...DEFAULTS, ...(JSON.parse(text) as Partial<Prefs>) } : DEFAULTS
   } catch {
     prefs = DEFAULTS
   }
@@ -43,9 +45,7 @@ export async function setPrefs(patch: Partial<Prefs>): Promise<void> {
   prefs = { ...prefs, ...patch }
   listeners.forEach((fn) => fn())
   try {
-    const f = file()
-    if (!f.exists) f.create({ overwrite: true })
-    await f.write(JSON.stringify(prefs))
+    await writeText(FILE, JSON.stringify(prefs))
   } catch {
     // A full disk loses a setting, never the app.
   }

@@ -27,3 +27,9 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const digest = await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes as Uint8Array<ArrayBuffer>)
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
+
+/** An installed pack file as base64, for handing to the map page through the WebView bridge; null when missing. */
+export async function packFileBase64(name: string): Promise<string | null> {
+  const f = new File(dir('live'), name)
+  return f.exists ? await f.base64() : null
+}
