@@ -389,6 +389,9 @@ importers:
       '@todago/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@todago/map-page':
+        specifier: workspace:*
+        version: link:../../packages/map-page
       '@types/node':
         specifier: 24.13.3
         version: 24.13.3

@@ -1,7 +1,7 @@
 {
   "town": "lucena",
-  "version": 1,
-  "builtAt": "2026-12-10T07:34:51.664Z",
+  "version": 2,
+  "builtAt": "2026-12-16T19:20:27.749Z",
   "osmDate": "2026-12-09T12:38:51Z",
   "files": {
     "roads.bin": {
@@ -27,6 +27,42 @@
     "map.pmtiles": {
       "bytes": 1899030,
       "sha256": "707eea60737b7aebd26dd8accc8dbf364c051bc1914a2d607227d56a6ae05e34"
+    },
+    "map.html": {
+      "bytes": 1733804,
+      "sha256": "3f0e4bf2b954a61f65b47cc09d11316a34ce87de8d7ba4883428e8c45579bf8f"
+    },
+    "glyph-noto-sans-regular-0-255.pbf": {
+      "bytes": 76044,
+      "sha256": "62c6d49b15fa836eb6aa45e259c7ca6762f44b011b09e47776efbe4a6db1b397"
+    },
+    "glyph-noto-sans-regular-256-511.pbf": {
+      "bytes": 127726,
+      "sha256": "2eca7561f9f566bcacfda5dd04fb5880baec1328ec0f5484678289a13994de8a"
+    },
+    "glyph-noto-sans-regular-8192-8447.pbf": {
+      "bytes": 64220,
+      "sha256": "8ea977a587352fe31b4159ffdbc9a40be79056f2472017c742ea1e4a931864b9"
+    },
+    "glyph-noto-sans-regular-8448-8703.pbf": {
+      "bytes": 82014,
+      "sha256": "125b49cccfe95ac2f64b6bc2661871fba0081ff1b24f34c20bd29260b9351b57"
+    },
+    "glyph-noto-sans-medium-0-255.pbf": {
+      "bytes": 77628,
+      "sha256": "ba2f0118dd024e3041b158e5f9eb49bc0a658019f53f458e9f5c0b8efcd79b91"
+    },
+    "glyph-noto-sans-medium-256-511.pbf": {
+      "bytes": 129635,
+      "sha256": "d5e801a1a5b1d409d3298c3a1e1ca76328e2314a751078833a618620e8e66e4d"
+    },
+    "glyph-noto-sans-medium-8192-8447.pbf": {
+      "bytes": 65101,
+      "sha256": "cc38e4956207f0edba1aaf749b61e8f6f1678ef1ad443d32ee285b21d0eb67aa"
+    },
+    "glyph-noto-sans-medium-8448-8703.pbf": {
+      "bytes": 77027,
+      "sha256": "9579816ed2c7765b605f76271f212b28fb82ba2019bef3156db270d3e9aa6790"
     }
   },
   "notes": [
@@ -38,6 +74,7 @@
     "Places: 1375; 997 say where they are (OSM branch, else street address, else the nearest named street within 80 m, else a mall or market within 120 m), so same-named places can be told apart.",
     "Boundary: OSM relation 11124741.",
     "Map: Protomaps build kept existing map.pmtiles, zoom ≤ 15.",
-    "Overrides: 0 avoided way(s), 0 pickup point(s)."
+    "Overrides: 0 avoided way(s), 0 pickup point(s).",
+    "Map page: MapLibre GL JS 6.22.0 with Sakto's style, and Noto Sans glyphs for place names."
   ]
 }

@@ -18,7 +18,7 @@ describe('sync check', () => {
     const first = await t.http.get('/v1/sync')
     expect(first.status).toBe(200)
     expect(first.body).toEqual({
-      townPack: { town: 'lucena', version: 1, manifestSha256: createHash('sha256').update(manifestBytes).digest('hex') },
+      townPack: { town: 'lucena', version: (JSON.parse(manifestBytes.toString('utf8')) as { version: number }).version, manifestSha256: createHash('sha256').update(manifestBytes).digest('hex') },
       todaPack: { version: 0 },
       fares: { version: 1 },
     })

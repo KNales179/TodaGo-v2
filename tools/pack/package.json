@@ -6,13 +6,15 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p .",
-    "serve": "node serve.ts"
+    "serve": "node serve.ts",
+    "map-assets": "node map-assets.ts"
   },
   "devDependencies": {
     "@todago/config": "workspace:*",
     "@todago/core": "workspace:*",
     "@types/node": "24.13.3",
     "typescript": "6.0.3",
-    "vitest": "3.2.7"
+    "vitest": "3.2.7",
+    "@todago/map-page": "workspace:*"
   }
 }

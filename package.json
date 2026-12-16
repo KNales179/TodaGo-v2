@@ -11,7 +11,8 @@
     "typecheck": "pnpm -r run typecheck",
     "dev": "pnpm -r --parallel run dev",
     "pack:lucena": "node tools/pack/build-lucena.ts",
-    "packs:serve": "pnpm --filter @todago/pack-tools serve"
+    "packs:serve": "pnpm --filter @todago/pack-tools serve",
+    "pack:map": "pnpm --filter @todago/map-page build && pnpm --filter @todago/pack-tools map-assets"
   },
   "devDependencies": {
     "typescript": "6.0.3"
