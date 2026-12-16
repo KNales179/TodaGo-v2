@@ -2,7 +2,7 @@
 import { buildSearch, checkUpdate, downloadPack, fetchManifest, installedPack, type PlaceSearch } from '@todago/core'
 import { useSyncExternalStore } from 'react'
 import { packBase } from '../env.ts'
-import { fsPackStorage, sha256Hex } from './fs-storage.ts'
+import { fsPackStorage, sha256Hex } from './fs-storage'
 import { ensurePack, packState, readTown, type Town } from './pack.logic.ts'
 
 export const PACK_BASE = () => packBase()

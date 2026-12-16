@@ -27,6 +27,10 @@ export const en = {
   'pack.failed': "The download didn't finish. Nothing was saved, so you can try again.",
   'pack.offline': "You're offline. Connect to the internet to download Lucena — TODA-GO needs it the first time.",
   'pack.sizeUnknown': 'a few MB',
+  'map.tilt': '3D view',
+  'map.flat': 'Flat view',
+  'map.loading': 'Loading the map…',
+  'map.failed': "The map couldn't open. Restart TODA-GO to try again.",
   'pack.ready': 'Map ready',
 
   // Accounts

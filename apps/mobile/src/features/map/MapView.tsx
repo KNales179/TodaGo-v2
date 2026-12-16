@@ -1,100 +1,85 @@
-// The one map wrapper (spec §14). Stage 4 draws it with react-native-svg from the town pack (offline, Expo Go);
-// MapLibre replaces the drawing behind these same props once decision 0001's phone test is done.
-import type { LngLat } from '@todago/core'
-import { useMemo, useState } from 'react'
-import { Pressable, View, type LayoutChangeEvent } from 'react-native'
-import Svg, { Circle, G, Path, Polyline, Rect } from 'react-native-svg'
-import { ARROW_PIN } from '@todago/config'
-import { useTown } from '../../lib/pack/town-store.ts'
-import { useColors } from '../../lib/theme.ts'
-import { boxAround, fitView, roadsInBox } from './map.logic.ts'
+// The one map (spec: real map design): Sakto's MapLibre map page from the town pack, in a WebView, fed the pack's
+// map file and fonts through the bridge. Works in Expo Go; the browser build uses MapView.web.tsx.
+import type { PageMsg } from '@todago/map-page/protocol'
+import { useEffect, useRef, useState } from 'react'
+import { ActivityIndicator, View } from 'react-native'
+import { WebView as RNWebView, type WebViewMessageEvent } from 'react-native-webview'
+import { Txt } from '../../components/ui/index.ts'
+import { useColors, useT } from '../../lib/theme.ts'
+import { loadMapAssets, type MapAssets } from './map-assets'
+import { fileMessages, injectCall } from './map-host.logic.ts'
+import { TiltButton } from './TiltButton.tsx'
+import { useMapView, type MapViewProps } from './use-map-view.ts'
 
-export interface MapLine {
-  coords: LngLat[]
-  role: 'route' | 'alt' | 'travelled'
-}
-export interface MapMarker {
-  point: LngLat
-  kind: 'pickup' | 'dropoff' | 'trike' | 'me'
-}
-export interface MapViewProps {
-  centre: LngLat
-  lines?: MapLine[]
-  markers?: MapMarker[]
-  onPress?: (p: LngLat) => void
-  accessibilityLabel?: string
-}
+export type { MapLine, MapMarker, MapViewProps } from './use-map-view.ts'
 
-const MAX_ROADS = 1500
-const PAD = 36
+// react-native-webview 14 types its props as `WebViewProps & P` with P defaulting to undefined, which TypeScript
+// reduces to never; pinning P to object restores them.
+const WebView = RNWebView<object>
+type WebView = RNWebView<object>
 
-export function MapView({ centre, lines = [], markers = [], onPress, accessibilityLabel }: MapViewProps) {
+export function MapView(props: MapViewProps) {
+  const t = useT()
   const c = useColors()
-  const town = useTown()
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null)
-  const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })
+  const { view, tilt } = useMapView(props)
+  const web = useRef<WebView>(null)
+  const ready = useRef(false)
+  const latest = useRef({ view, onPress: props.onPress })
+  latest.current = { view, onPress: props.onPress }
+  const [assets, setAssets] = useState<MapAssets | null>(null)
+  const [state, setState] = useState<'loading' | 'loaded' | 'failed'>('loading')
 
-  const points = useMemo(() => [centre, ...markers.map((m) => m.point), ...lines.flatMap((l) => l.coords)], [centre, markers, lines])
-  const view = useMemo(() => (size ? fitView(points, size.w, size.h, PAD) : null), [points, size])
-  // Roads are picked for the visible area only, so the whole town is never drawn at once.
-  const roads = useMemo(() => {
-    if (!town || !view || !size) return []
-    const [w, n] = view.unproject([0, 0])
-    const [e, s] = view.unproject([size.w, size.h])
-    return roadsInBox(town.pack, { w, s, e, n }, MAX_ROADS)
-  }, [town, view, size])
+  useEffect(() => {
+    loadMapAssets().then(setAssets, () => setState('failed'))
+  }, [])
+  useEffect(() => {
+    if (ready.current) web.current?.injectJavaScript(injectCall({ t: 'view', view }))
+  }, [view])
 
-  const path = (coords: LngLat[]) => coords.map((p) => view!.project(p).join(',')).join(' ')
+  const onMessage = (e: WebViewMessageEvent) => {
+    let msg: PageMsg
+    try {
+      msg = JSON.parse(e.nativeEvent.data) as PageMsg
+    } catch {
+      return
+    }
+    if (msg.t === 'ready' && assets) {
+      ready.current = true
+      try {
+        for (const m of fileMessages(assets.files)) web.current?.injectJavaScript(injectCall(m))
+        web.current?.injectJavaScript(injectCall({ t: 'view', view: latest.current.view }))
+      } catch {
+        setState('failed')
+      }
+    } else if (msg.t === 'loaded') setState('loaded')
+    else if (msg.t === 'press') latest.current.onPress?.(msg.point)
+  }
 
   return (
-    <View className="flex-1 bg-surface" onLayout={onLayout} accessibilityLabel={accessibilityLabel} accessible={!!accessibilityLabel}>
-      {view && size ? (
-        <Pressable
-          disabled={!onPress}
-          onPress={(e) => onPress?.(view.unproject([e.nativeEvent.locationX, e.nativeEvent.locationY]))}
-          style={{ flex: 1 }}
-        >
-          <Svg width={size.w} height={size.h}>
-            <G>
-              {roads.map((r, i) => (
-                <Polyline key={i} points={path(r)} stroke={c.line} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              ))}
-            </G>
-            {lines.map((l, i) => (
-              <Polyline
-                key={`l${i}`}
-                points={path(l.coords)}
-                stroke={l.role === 'route' ? c.primary : l.role === 'travelled' ? c.accent : c.muted}
-                strokeWidth={l.role === 'route' ? 6 : 4}
-                strokeDasharray={l.role === 'alt' ? '8 6' : undefined}
-                fill="none"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            ))}
-            {markers.map((m, i) => {
-              const [x, y] = view.project(m.point)
-              if (m.kind === 'me')
-                return (
-                  <G key={`m${i}`}>
-                    <Circle cx={x} cy={y} r={14} fill={c.primary} opacity={0.18} />
-                    <Circle cx={x} cy={y} r={7} fill={c.primary} stroke={c.bg} strokeWidth={2} />
-                  </G>
-                )
-              if (m.kind === 'pickup') return <Circle key={`m${i}`} cx={x} cy={y} r={9} fill={c.bg} stroke={c.primary} strokeWidth={4} />
-              if (m.kind === 'trike')
-                return <Rect key={`m${i}`} x={x - 11} y={y - 11} width={22} height={22} rx={6} fill={c.gold} stroke={c.ink} strokeWidth={2} />
-              // Drop-off: the Arrow Pin, its tip on the point.
-              return (
-                <G key={`m${i}`} transform={`translate(${x - 14}, ${y - 34}) scale(0.28)`}>
-                  <Path d={ARROW_PIN.left} fill={c.primary} />
-                  <Path d={ARROW_PIN.right} fill={c.accent} />
-                </G>
-              )
-            })}
-          </Svg>
-        </Pressable>
+    <View className="flex-1 bg-surface" accessibilityLabel={props.accessibilityLabel} accessible={!!props.accessibilityLabel}>
+      {assets ? (
+        <WebView
+          ref={web}
+          originWhitelist={['*']}
+          source={{ html: assets.html, baseUrl: 'https://map.todago.local/' }}
+          onMessage={onMessage}
+          style={{ flex: 1, backgroundColor: c.surface }}
+          containerStyle={{ backgroundColor: c.surface }}
+          scrollEnabled={false}
+          bounces={false}
+          overScrollMode="never"
+          setSupportMultipleWindows={false}
+          javaScriptEnabled
+        />
       ) : null}
+      {state !== 'loaded' ? (
+        <View className="absolute inset-0 items-center justify-center gap-3 bg-surface" pointerEvents="none">
+          {state === 'loading' ? <ActivityIndicator color={c.primary} /> : null}
+          <Txt tone="muted">{t(state === 'failed' ? 'map.failed' : 'map.loading')}</Txt>
+        </View>
+      ) : (
+        <TiltButton tilt={tilt} />
+      )}
     </View>
   )
 }

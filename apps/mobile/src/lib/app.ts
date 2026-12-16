@@ -2,7 +2,7 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import { createApi } from './api/client.ts'
 import { ApiFailure } from './api/http.ts'
-import { secureTokenStore } from './api/secure-tokens.ts'
+import { secureTokenStore } from './api/secure-tokens'
 import { createSession, memoryTokenStore } from './api/session.ts'
 import { currentDemoFetch, demoAwareStore, isDemo, switchFetch } from './demo/mode.ts'
 import { apiBase } from './env.ts'

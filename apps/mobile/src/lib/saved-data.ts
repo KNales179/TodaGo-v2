@@ -2,7 +2,7 @@
 import { api } from './app.ts'
 import { isDemo } from './demo/mode.ts'
 import { createSavedData } from './saved-data.logic.ts'
-import { readText, writeText } from './storage/text-store.ts'
+import { readText, writeText } from './storage/text-store'
 
 export const savedData = createSavedData({ read: readText, write: writeText }, isDemo)
 

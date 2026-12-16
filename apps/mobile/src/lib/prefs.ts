@@ -1,7 +1,7 @@
 // Settings kept on the phone (spec §14): language, appearance, saved places and which tours were offered or seen
 // (spec §16), in one small JSON file.
 // A tiny store screens subscribe to with useSyncExternalStore.
-import { readText, writeText } from './storage/text-store.ts'
+import { readText, writeText } from './storage/text-store'
 import type { Lang } from './i18n/index.ts'
 import type { SavedPlace } from './saved-places.ts'
 

@@ -27,6 +27,10 @@ export const fil: Record<MsgKey, string> = {
   'pack.failed': 'Hindi natapos ang download. Walang na-save, kaya puwede mong subukan ulit.',
   'pack.offline': 'Offline ka. Kumonekta sa internet para ma-download ang Lucena — kailangan ito ng TODA-GO sa unang bukas.',
   'pack.sizeUnknown': 'ilang MB',
+  'map.tilt': '3D na tanaw',
+  'map.flat': 'Patag na tanaw',
+  'map.loading': 'Nilo-load ang mapa…',
+  'map.failed': 'Hindi nabuksan ang mapa. I-restart ang TODA-GO para subukan ulit.',
   'pack.ready': 'Handa na ang mapa',
 
   'auth.welcome': 'Sakay mula sa TODA mo, sa ilang pindot lang.',
