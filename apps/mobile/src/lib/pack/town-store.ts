@@ -1,11 +1,11 @@
 // The decoded town pack, read once per app open and shared by search, planning and the map.
 import { buildSearch, checkUpdate, downloadPack, installedPack, type PlaceSearch } from '@todago/core'
 import { useSyncExternalStore } from 'react'
-import { apiBase } from '../env.ts'
+import { packBase } from '../env.ts'
 import { fsPackStorage, sha256Hex } from './fs-storage.ts'
 import { ensurePack, packState, readTown, type Town } from './pack.logic.ts'
 
-export const PACK_BASE = () => `${apiBase()}/packs/lucena`
+export const PACK_BASE = () => packBase()
 const deps = () => ({ storage: fsPackStorage, sha256Hex })
 
 let town: Town | null = null
