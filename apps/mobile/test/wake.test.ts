@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OFFLINE_AFTER_MS, WAKING_AFTER_MS, wakeStep } from '../src/features/intro/wake.logic.ts'
+import { OFFLINE_AFTER_MS, rootScreen, WAKING_AFTER_MS, wakeStep } from '../src/features/intro/wake.logic.ts'
 
 const T0 = 1_000_000
 
@@ -22,5 +22,27 @@ describe('wakeStep', () => {
     const s = { startedAt: T0, answeredAt: null, introDoneAt: T0 + 2200 }
     expect(wakeStep(s, T0 + OFFLINE_AFTER_MS - 1)).toBe('idle_waking')
     expect(wakeStep(s, T0 + OFFLINE_AFTER_MS)).toBe('offline')
+  })
+})
+
+describe('rootScreen', () => {
+  const noTown = { hasTown: false }
+  const town = { hasTown: true }
+  it('asks for the download as soon as the intro has played, without waiting for the server', () => {
+    expect(rootScreen({ demo: false, boot: noTown, step: 'idle_waking', introDone: true })).toBe('download')
+    expect(rootScreen({ demo: false, boot: noTown, step: 'offline', introDone: true })).toBe('download')
+    expect(rootScreen({ demo: false, boot: noTown, step: 'done', introDone: true })).toBe('download')
+  })
+  it('keeps the intro while it plays or while booting', () => {
+    expect(rootScreen({ demo: false, boot: noTown, step: 'intro', introDone: false })).toBe('intro')
+    expect(rootScreen({ demo: false, boot: null, step: 'done', introDone: true })).toBe('intro')
+  })
+  it('with a town, waits for the server as before', () => {
+    expect(rootScreen({ demo: false, boot: town, step: 'idle_waking', introDone: true })).toBe('intro')
+    expect(rootScreen({ demo: false, boot: town, step: 'done', introDone: true })).toBe('app')
+    expect(rootScreen({ demo: false, boot: town, step: 'offline', introDone: true })).toBe('app')
+  })
+  it('the demo is always the app', () => {
+    expect(rootScreen({ demo: true, boot: town, step: 'idle', introDone: true })).toBe('app')
   })
 })

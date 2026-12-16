@@ -17,3 +17,16 @@ export function wakeStep(s: WakeState, now: number): WakeStep {
   if (s.introDoneAt === null) return 'intro'
   return now - s.introDoneAt >= WAKING_AFTER_MS ? 'idle_waking' : 'idle'
 }
+
+export type RootScreen = 'intro' | 'download' | 'app'
+
+/**
+ * What the root shows (option A: internet for the first open). With no town pack yet, the download screen comes as
+ * soon as the intro has played: it needs the internet, not the API, so it never waits for the server to wake.
+ */
+export function rootScreen(s: { demo: boolean; boot: { hasTown: boolean } | null; step: WakeStep; introDone: boolean }): RootScreen {
+  if (s.demo) return 'app'
+  if (!s.boot) return 'intro'
+  if (!s.boot.hasTown) return s.introDone ? 'download' : 'intro'
+  return s.step === 'intro' || s.step === 'idle' || s.step === 'idle_waking' ? 'intro' : 'app'
+}

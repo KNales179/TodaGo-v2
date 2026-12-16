@@ -1,5 +1,5 @@
 // The decoded town pack, read once per app open and shared by search, planning and the map.
-import { buildSearch, checkUpdate, downloadPack, installedPack, type PlaceSearch } from '@todago/core'
+import { buildSearch, checkUpdate, downloadPack, fetchManifest, installedPack, type PlaceSearch } from '@todago/core'
 import { useSyncExternalStore } from 'react'
 import { packBase } from '../env.ts'
 import { fsPackStorage, sha256Hex } from './fs-storage.ts'
@@ -34,6 +34,12 @@ export const useTown = () => useSyncExternalStore(subscribe, getTown)
 export async function openTown(): Promise<boolean> {
   set(await readTown(fsPackStorage))
   return town !== null
+}
+
+/** The whole pack's size in bytes, from the pack server's manifest. Throws when it can't be reached. */
+export async function townSize(): Promise<number> {
+  const m = await fetchManifest(PACK_BASE())
+  return Object.values(m.files).reduce((sum, f) => sum + f.bytes, 0)
 }
 
 /** First-open download, then read. Throws PackFailed. */

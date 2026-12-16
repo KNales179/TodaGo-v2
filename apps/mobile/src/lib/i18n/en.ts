@@ -21,10 +21,12 @@ export const en = {
 
   // Town pack download
   'pack.title': 'Get the Lucena map',
-  'pack.body': 'TODA-GO keeps the map, places and routes on your phone, so it stays fast on a weak signal. This is a one-time download of {size}.',
+  'pack.body': "TODA-GO keeps Lucena's map, places, fares and routes on your phone, so it works on a weak signal or none. This one-time download is {size}.",
   'pack.start': 'Download',
   'pack.progress': 'Downloading… {pct}%',
   'pack.failed': "The download didn't finish. Nothing was saved, so you can try again.",
+  'pack.offline': "You're offline. Connect to the internet to download Lucena — TODA-GO needs it the first time.",
+  'pack.sizeUnknown': 'a few MB',
   'pack.ready': 'Map ready',
 
   // Accounts

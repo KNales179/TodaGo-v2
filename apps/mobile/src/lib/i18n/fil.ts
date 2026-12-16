@@ -21,10 +21,12 @@ export const fil: Record<MsgKey, string> = {
   'app.demoCode': 'Demo code: {code}',
 
   'pack.title': 'I-download ang mapa ng Lucena',
-  'pack.body': 'Itinatabi ng TODA-GO ang mapa, mga lugar at ruta sa phone mo, kaya mabilis kahit mahina ang signal. Isang beses lang ito, {size}.',
+  'pack.body': 'Itinatabi ng TODA-GO sa phone mo ang mapa, mga lugar, pamasahe at ruta ng Lucena, kaya gumagana kahit mahina o walang signal. Isang beses lang ito, {size}.',
   'pack.start': 'I-download',
   'pack.progress': 'Dina-download… {pct}%',
   'pack.failed': 'Hindi natapos ang download. Walang na-save, kaya puwede mong subukan ulit.',
+  'pack.offline': 'Offline ka. Kumonekta sa internet para ma-download ang Lucena — kailangan ito ng TODA-GO sa unang bukas.',
+  'pack.sizeUnknown': 'ilang MB',
   'pack.ready': 'Handa na ang mapa',
 
   'auth.welcome': 'Sakay mula sa TODA mo, sa ilang pindot lang.',

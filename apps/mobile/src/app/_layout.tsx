@@ -20,7 +20,7 @@ import { DemoBanner } from '../features/demo/DemoBanner.tsx'
 import { TryDemo } from '../features/demo/TryDemo.tsx'
 import { Intro } from '../features/intro/Intro.tsx'
 import { TourOverlay } from '../features/tour/TourOverlay.tsx'
-import { wakeStep } from '../features/intro/wake.logic.ts'
+import { rootScreen, wakeStep } from '../features/intro/wake.logic.ts'
 import { PackDownload } from '../features/pack/PackDownload.tsx'
 import { watchSignOut } from '../lib/api/session.ts'
 import { queryClient, serverApi, session } from '../lib/app.ts'
@@ -124,7 +124,7 @@ export default function RootLayout() {
   if (!fonts) return null
 
   const theme = [{ flex: 1 }, vars(cssVars(mode))]
-  const opening = !demo && (!boot || step === 'intro' || step === 'idle' || step === 'idle_waking')
+  const screen = rootScreen({ demo: !!demo, boot, step, introDone: introDoneAt !== null })
   // While the server wakes, the phone demo runs on the downloaded pack with no server at all (spec §16).
   const tryMeanwhile = boot?.hasTown ? (
     <View className="gap-3">
@@ -138,9 +138,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <View style={theme}>
         <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
-        {opening ? (
+        {screen === 'intro' ? (
           <Intro onDone={() => setIntroDoneAt((v) => v ?? Date.now())} idle={introDoneAt !== null} waking={step === 'idle_waking'} demo={tryMeanwhile} />
-        ) : !boot?.hasTown ? (
+        ) : screen === 'download' ? (
           <PackDownload onDone={() => setBoot({ hasTown: true })} />
         ) : (
           <QueryClientProvider client={queryClient}>

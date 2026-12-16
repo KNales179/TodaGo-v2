@@ -78,3 +78,18 @@ describe('readTown', () => {
     expect(town.manifest.version).toBe(manifest.version)
   })
 })
+
+describe('download screen helpers', () => {
+  it('labels the size in MB with one decimal', async () => {
+    const { sizeLabel } = await import('../src/lib/pack/pack.logic.ts')
+    expect(sizeLabel(5_452_595)).toBe('5.2 MB')
+    expect(sizeLabel(null)).toBe(null)
+  })
+  it('tells no-connection apart from a broken download', async () => {
+    const { downloadProblem, PackFailed } = await import('../src/lib/pack/pack.logic.ts')
+    expect(downloadProblem(new TypeError('Network request failed'))).toBe('offline')
+    expect(downloadProblem(new PackFailed(new TypeError('Failed to fetch')))).toBe('offline')
+    expect(downloadProblem(new PackFailed(new Error('sha256 mismatch for roads.bin')))).toBe('failed')
+    expect(downloadProblem(new Error('HTTP 500'))).toBe('failed')
+  })
+})

@@ -1,27 +1,43 @@
-// First open with no town pack (spec §14): size, progress, and a retry that leaves nothing half-installed.
-import { useState } from 'react'
+// First open with no town pack (option A): the app needs the internet once. Size, progress, and a retry that leaves
+// nothing half-installed; with no connection it says so and waits for Retry.
+import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { Logo } from '../../components/Logo'
 import { Button, Txt } from '../../components/ui/index.ts'
-import { downloadTown } from '../../lib/pack/town-store.ts'
+import { downloadProblem, sizeLabel } from '../../lib/pack/pack.logic.ts'
+import { downloadTown, townSize } from '../../lib/pack/town-store.ts'
 import { useMode, useT } from '../../lib/theme.ts'
-
-const APPROX_SIZE = '3 MB'
 
 export function PackDownload({ onDone }: { onDone: () => void }) {
   const t = useT()
   const mode = useMode()
   const [pct, setPct] = useState<number | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [problem, setProblem] = useState<'offline' | 'failed' | null>(null)
+  const [bytes, setBytes] = useState<number | null>(null)
+
+  const check = () =>
+    townSize().then(
+      (n) => {
+        setBytes(n)
+        setProblem(null)
+        return true
+      },
+      () => {
+        setProblem('offline')
+        return false
+      },
+    )
+  useEffect(() => void check(), [])
 
   const start = async () => {
-    setFailed(false)
+    setProblem(null)
+    if (bytes === null && !(await check())) return
     setPct(0)
     try {
       await downloadTown((f) => setPct(Math.round(f * 100)))
       onDone()
-    } catch {
-      setFailed(true)
+    } catch (err) {
+      setProblem(downloadProblem(err))
       setPct(null)
     }
   }
@@ -35,7 +51,7 @@ export function PackDownload({ onDone }: { onDone: () => void }) {
         {t('pack.title')}
       </Txt>
       <Txt tone="muted" className="text-center">
-        {t('pack.body', { size: APPROX_SIZE })}
+        {t('pack.body', { size: sizeLabel(bytes) ?? t('pack.sizeUnknown') })}
       </Txt>
       {pct !== null ? (
         <View className="gap-2" accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: pct }}>
@@ -47,11 +63,11 @@ export function PackDownload({ onDone }: { onDone: () => void }) {
           </Txt>
         </View>
       ) : (
-        <Button testID="pack-download" label={failed ? t('app.retry') : t('pack.start')} onPress={start} size="lg" />
+        <Button testID="pack-download" label={problem ? t('app.retry') : t('pack.start')} onPress={start} size="lg" />
       )}
-      {failed ? (
+      {problem ? (
         <Txt size="caption" tone="error" className="text-center">
-          {t('pack.failed')}
+          {t(problem === 'offline' ? 'pack.offline' : 'pack.failed')}
         </Txt>
       ) : null}
     </View>

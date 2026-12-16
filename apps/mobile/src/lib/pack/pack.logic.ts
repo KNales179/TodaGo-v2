@@ -52,3 +52,12 @@ export async function readTown(storage: PackStorage): Promise<Town | null> {
     places: json<Place[]>(places) ?? [],
   }
 }
+
+/** The download's size for the first-open screen: `5.2 MB`; null until the manifest is known. */
+export const sizeLabel = (bytes: number | null) => (bytes === null ? null : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
+
+/** A failed fetch (no connection, server unreachable) is "offline"; anything else is a broken download. */
+export function downloadProblem(err: unknown): 'offline' | 'failed' {
+  const cause = err instanceof PackFailed ? err.cause : err
+  return cause instanceof TypeError ? 'offline' : 'failed'
+}
