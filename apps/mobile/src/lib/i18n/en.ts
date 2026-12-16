@@ -25,6 +25,7 @@ export const en = {
   'pack.start': 'Download',
   'pack.progress': 'Downloading… {pct}%',
   'pack.failed': "The download didn't finish. Nothing was saved, so you can try again.",
+  'pack.insecure': "This page can't check the download. Open TODA-GO from localhost or an https link.",
   'pack.offline': "You're offline. Connect to the internet to download Lucena — TODA-GO needs it the first time.",
   'pack.sizeUnknown': 'a few MB',
   'map.tilt': '3D view',

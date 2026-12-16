@@ -3,10 +3,13 @@ import { buildSearch, checkUpdate, downloadPack, fetchManifest, installedPack, t
 import { useSyncExternalStore } from 'react'
 import { packBase } from '../env.ts'
 import { fsPackStorage, sha256Hex } from './fs-storage'
-import { ensurePack, packState, readTown, type Town } from './pack.logic.ts'
+import { ensurePack, packState, readTown, stallFetch, type Town } from './pack.logic.ts'
 
 export const PACK_BASE = () => packBase()
-const deps = () => ({ storage: fsPackStorage, sha256Hex })
+/** A download that sends nothing for this long gives up as offline instead of freezing the bar. */
+const STALL_MS = 60_000
+const fetchImpl = stallFetch(STALL_MS)
+const deps = () => ({ storage: fsPackStorage, sha256Hex, fetchImpl })
 
 let town: Town | null = null
 const listeners = new Set<() => void>()
@@ -38,7 +41,7 @@ export async function openTown(): Promise<boolean> {
 
 /** The whole pack's size in bytes, from the pack server's manifest. Throws when it can't be reached. */
 export async function townSize(): Promise<number> {
-  const m = await fetchManifest(PACK_BASE())
+  const m = await fetchManifest(PACK_BASE(), fetchImpl)
   return Object.values(m.files).reduce((sum, f) => sum + f.bytes, 0)
 }
 

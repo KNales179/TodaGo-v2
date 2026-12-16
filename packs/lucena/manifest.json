@@ -1,7 +1,7 @@
 {
   "town": "lucena",
-  "version": 2,
-  "builtAt": "2026-12-16T19:20:27.749Z",
+  "version": 3,
+  "builtAt": "2026-12-16T19:56:36.074Z",
   "osmDate": "2026-12-09T12:38:51Z",
   "files": {
     "roads.bin": {
@@ -29,8 +29,8 @@
       "sha256": "707eea60737b7aebd26dd8accc8dbf364c051bc1914a2d607227d56a6ae05e34"
     },
     "map.html": {
-      "bytes": 1733804,
-      "sha256": "3f0e4bf2b954a61f65b47cc09d11316a34ce87de8d7ba4883428e8c45579bf8f"
+      "bytes": 1733879,
+      "sha256": "d84238c24b9714998d6ee7c554ed8129b24875abfea4182dfa067d147862a2b3"
     },
     "glyph-noto-sans-regular-0-255.pbf": {
       "bytes": 76044,

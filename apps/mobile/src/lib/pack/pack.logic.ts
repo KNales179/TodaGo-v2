@@ -61,3 +61,60 @@ export function downloadProblem(err: unknown): 'offline' | 'failed' {
   const cause = err instanceof PackFailed ? err.cause : err
   return cause instanceof TypeError ? 'offline' : 'failed'
 }
+
+/** A browser page served over plain http from a LAN address has no crypto.subtle, so no download could be checked. */
+export const insecureWeb = (os: string, c: Crypto | undefined) => os === 'web' && !c?.subtle
+
+/**
+ * A fetch that gives up when the reply goes quiet for `ms` (a laptop asleep, Wi-Fi with no way out), failing as a
+ * TypeError so the screen shows "offline" and Retry. With a streaming body each chunk restarts the clock; without one
+ * (React Native) the whole reply has `ms` to arrive.
+ */
+export function stallFetch(ms: number, base: typeof fetch = fetch): typeof fetch {
+  return async (input, init) => {
+    const ctl = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const stop = () => clearTimeout(timer)
+    const arm = () => {
+      stop()
+      timer = setTimeout(() => ctl.abort(), ms)
+    }
+    const why = (err: unknown) => (ctl.signal.aborted ? new TypeError('download stalled') : err)
+    arm()
+    try {
+      const res = await base(input, { ...init, signal: ctl.signal })
+      if (!res.body) {
+        const buf = await res.arrayBuffer()
+        stop()
+        return new Response(buf, { status: res.status, headers: res.headers })
+      }
+      const reader = res.body.getReader()
+      arm()
+      const body = new ReadableStream<Uint8Array>({
+        async pull(c) {
+          try {
+            const { done, value } = await reader.read()
+            if (done) {
+              stop()
+              c.close()
+            } else {
+              arm()
+              c.enqueue(value)
+            }
+          } catch (err) {
+            stop()
+            c.error(why(err))
+          }
+        },
+        cancel(reason) {
+          stop()
+          return reader.cancel(reason)
+        },
+      })
+      return new Response(body, { status: res.status, headers: res.headers })
+    } catch (err) {
+      stop()
+      throw why(err)
+    }
+  }
+}

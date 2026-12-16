@@ -25,6 +25,7 @@ export const fil: Record<MsgKey, string> = {
   'pack.start': 'I-download',
   'pack.progress': 'Dina-download… {pct}%',
   'pack.failed': 'Hindi natapos ang download. Walang na-save, kaya puwede mong subukan ulit.',
+  'pack.insecure': 'Hindi masuri ng page na ito ang download. Buksan ang TODA-GO mula sa localhost o sa https na link.',
   'pack.offline': 'Offline ka. Kumonekta sa internet para ma-download ang Lucena — kailangan ito ng TODA-GO sa unang bukas.',
   'pack.sizeUnknown': 'ilang MB',
   'map.tilt': '3D na tanaw',

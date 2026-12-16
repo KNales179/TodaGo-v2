@@ -5,6 +5,7 @@ import { addProtocol, AttributionControl, LngLatBounds, Map as MapLibre, Marker,
 import { PMTiles, Protocol, type RangeResponse, type Source } from 'pmtiles'
 import { drawMarker, parseMarkerId } from './poi-marker.ts'
 import { createAssembler, fitKey, MAP_FILES, MAP_TILT, type HostMsg, type LngLat, type MapMarker, type MapViewState, type PageMsg } from './protocol.ts'
+import { restyle } from './restyle.ts'
 import { mapStyle, ROUTE_PAINT } from './style.ts'
 
 declare const __WORKER__: string
@@ -53,8 +54,9 @@ function lineData(view: MapViewState) {
   }
 }
 
-/** TODA-GO's lines, under the first label layer so street names stay readable. */
+/** TODA-GO's lines, under the first label layer so street names stay readable. Safe to call again. */
 function addLines(m: MapLibre, view: MapViewState) {
+  if (m.getSource(LINES)) return
   const p = ROUTE_PAINT(view.mode)
   m.addSource(LINES, { type: 'geojson', data: lineData(view), lineMetrics: true })
   const under = m.getStyle().layers.find((l) => l.type === 'symbol')?.id
@@ -101,21 +103,7 @@ function fit(m: MapLibre, view: MapViewState, first: boolean) {
   m.fitBounds(b, { padding: 48, maxZoom: 16, duration: first ? 0 : 400 })
 }
 
-function apply(view: MapViewState) {
-  const m = map
-  if (!m) return
-  if (view.mode !== shownMode) {
-    const first = shownMode === null
-    shownMode = view.mode
-    if (!first) {
-      m.setStyle(mapStyle(view.mode))
-      m.once('style.load', () => {
-        addLines(m, latest ?? view)
-        showMarkers(m, latest ?? view)
-      })
-      return
-    }
-  }
+function draw(m: MapLibre, view: MapViewState) {
   ;(m.getSource(LINES) as GeoJSONSource | undefined)?.setData(lineData(view))
   showMarkers(m, view)
   const key = fitKey(view)
@@ -129,6 +117,23 @@ function apply(view: MapViewState) {
     else m.easeTo({ ...t, duration: 600 })
     shownTilt = view.tilt
   }
+}
+
+function apply(view: MapViewState) {
+  const m = map
+  if (!m) return
+  if (shownMode !== null && view.mode !== shownMode) {
+    // Light/dark flip: the new style drops our lines, so add them back once it has loaded, then draw the latest view.
+    shownMode = view.mode
+    restyle(m, mapStyle(view.mode), () => {
+      const now = latest ?? view
+      addLines(m, now)
+      draw(m, now)
+    })
+    return
+  }
+  shownMode = view.mode
+  draw(m, view)
 }
 
 function start(view: MapViewState) {

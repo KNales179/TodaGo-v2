@@ -93,3 +93,82 @@ describe('download screen helpers', () => {
     expect(downloadProblem(new Error('HTTP 500'))).toBe('failed')
   })
 })
+
+/** A pack server whose `stallOn` file sends its first bytes and then goes quiet, like a laptop that fell asleep. */
+function stallingServer(stallOn: string) {
+  return (async (url: string | URL | Request, init?: RequestInit) => {
+    const name = new URL(String(url)).pathname.split('/').pop()!
+    const bytes = readFileSync(join(DIR, name))
+    if (name !== stallOn) return new Response(bytes)
+    const body = new ReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(new Uint8Array(bytes.subarray(0, 100)))
+        init?.signal?.addEventListener('abort', () => c.error(new DOMException('aborted', 'AbortError')))
+      },
+    })
+    return new Response(body)
+  }) as typeof fetch
+}
+
+describe('stallFetch', () => {
+  it('a download that goes quiet gives up as offline and installs nothing', async () => {
+    const { stallFetch } = await import('../src/lib/pack/pack.logic.ts')
+    const { downloadProblem } = await import('../src/lib/pack/pack.logic.ts')
+    const storage = memory()
+    const fetchImpl = stallFetch(30, stallingServer('map.pmtiles'))
+    const err = await ensurePack({ storage, sha256Hex, fetchImpl }, 'http://packs/lucena').catch((e) => e)
+    expect(err).toBeInstanceOf(PackFailed)
+    expect(downloadProblem(err)).toBe('offline')
+    expect(await installedPack(storage)).toBeNull()
+  })
+
+  it('a server that never answers gives up as offline', async () => {
+    const { stallFetch, downloadProblem } = await import('../src/lib/pack/pack.logic.ts')
+    const silent = ((_u: unknown, init?: RequestInit) =>
+      new Promise((_r, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))))) as typeof fetch
+    const err = await stallFetch(30, silent)('http://packs/lucena/manifest.json').catch((e) => e)
+    expect(downloadProblem(err)).toBe('offline')
+  })
+
+  it('a slow file that keeps sending arrives whole, even past the quiet limit', async () => {
+    const { stallFetch } = await import('../src/lib/pack/pack.logic.ts')
+    const slow = (async () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          async start(c) {
+            for (let i = 0; i < 6; i++) {
+              await new Promise((r) => setTimeout(r, 15))
+              c.enqueue(new Uint8Array([i]))
+            }
+            c.close()
+          },
+        }),
+      )) as typeof fetch
+    const res = await stallFetch(40, slow)('http://packs/lucena/x')
+    expect([...new Uint8Array(await res.arrayBuffer())]).toEqual([0, 1, 2, 3, 4, 5])
+  })
+
+  it('without a streaming body (React Native) it still gives up when the reply never finishes', async () => {
+    const { stallFetch, downloadProblem } = await import('../src/lib/pack/pack.logic.ts')
+    const rn = (async (_u: unknown, init?: RequestInit) =>
+      ({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        body: null,
+        arrayBuffer: () => new Promise((_r, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))),
+      }) as unknown as Response) as typeof fetch
+    const err = await stallFetch(30, rn)('http://packs/lucena/map.pmtiles').catch((e) => e)
+    expect(downloadProblem(err)).toBe('offline')
+  })
+})
+
+describe('insecureWeb', () => {
+  it('a browser page without crypto.subtle (plain http on a LAN address) cannot check the download', async () => {
+    const { insecureWeb } = await import('../src/lib/pack/pack.logic.ts')
+    expect(insecureWeb('web', {} as Crypto)).toBe(true)
+    expect(insecureWeb('web', undefined)).toBe(true)
+    expect(insecureWeb('web', { subtle: {} } as Crypto)).toBe(false)
+    expect(insecureWeb('android', undefined)).toBe(false)
+  })
+})
