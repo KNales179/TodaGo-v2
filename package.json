@@ -10,7 +10,8 @@
     "test": "pnpm -r run test",
     "typecheck": "pnpm -r run typecheck",
     "dev": "pnpm -r --parallel run dev",
-    "pack:lucena": "node tools/pack/build-lucena.ts"
+    "pack:lucena": "node tools/pack/build-lucena.ts",
+    "packs:serve": "pnpm --filter @todago/pack-tools serve"
   },
   "devDependencies": {
     "typescript": "6.0.3"

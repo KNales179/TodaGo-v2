@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "serve": "node serve.ts"
   },
   "devDependencies": {
     "@todago/config": "workspace:*",
