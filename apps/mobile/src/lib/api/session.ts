@@ -26,6 +26,19 @@ export interface Session {
   subscribe(fn: () => void): () => void
 }
 
+/**
+ * Calls fn when a signed-in session becomes signed out. Opening with no saved session is not a sign-out: restore()
+ * tells listeners either way, and navigating then (while the intro stands in for the screens) remounted the app.
+ */
+export function watchSignOut(session: Pick<Session, 'current' | 'subscribe'>, fn: () => void): () => void {
+  let signedIn = !!session.current()
+  return session.subscribe(() => {
+    const now = !!session.current()
+    if (signedIn && !now) fn()
+    signedIn = now
+  })
+}
+
 export function createSession(store: TokenStore, fetchImpl: typeof fetch, base: string): Session {
   let tokens: Tokens | null = null
   let refreshing: Promise<Tokens | null> | null = null

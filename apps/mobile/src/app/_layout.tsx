@@ -22,6 +22,7 @@ import { Intro } from '../features/intro/Intro.tsx'
 import { TourOverlay } from '../features/tour/TourOverlay.tsx'
 import { wakeStep } from '../features/intro/wake.logic.ts'
 import { PackDownload } from '../features/pack/PackDownload.tsx'
+import { watchSignOut } from '../lib/api/session.ts'
 import { queryClient, serverApi, session } from '../lib/app.ts'
 import { useDemo } from '../lib/demo/mode.ts'
 import { langFromLocale, setLang } from '../lib/i18n/index.ts'
@@ -107,15 +108,13 @@ export default function RootLayout() {
   // welcome screen. Leaving the demo brings back a real session saved before it, if there was one.
   useEffect(
     () =>
-      session.subscribe(() => {
-        if (!session.current()) {
-          queryClient.clear()
-          if (router.canDismiss()) router.dismissAll()
-          router.replace('/welcome')
-          void onSignedOut().then((back) => {
-            if (back) router.replace('/')
-          })
-        }
+      watchSignOut(session, () => {
+        queryClient.clear()
+        if (router.canDismiss()) router.dismissAll()
+        router.replace('/welcome')
+        void onSignedOut().then((back) => {
+          if (back) router.replace('/')
+        })
       }),
     [],
   )
