@@ -19,7 +19,7 @@ describe('watchSignOut', () => {
     const s = createSession(memoryTokenStore(null), noFetch, 'http://api')
     let calls = 0
     watchSignOut(s, () => calls++)
-    await s.signIn(tokens)
+    await s.signIn({ ...tokens, account: {} } as unknown as Parameters<typeof s.signIn>[0])
     await s.signOut()
     await s.signOut()
     expect(calls).toBe(1)
