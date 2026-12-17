@@ -1,9 +1,9 @@
 // The decoded town pack, read once per app open and shared by search, planning and the map.
-import { buildSearch, checkUpdate, downloadPack, fetchManifest, installedPack, type PlaceSearch } from '@todago/core'
+import { buildSearch, fetchManifest, type PlaceSearch } from '@todago/core'
 import { useSyncExternalStore } from 'react'
 import { packBase } from '../env.ts'
 import { fsPackStorage, sha256Hex } from './fs-storage'
-import { ensurePack, packState, readTown, stallFetch, type Town } from './pack.logic.ts'
+import { ensurePack, readTown, refreshPack, stallFetch, type Town } from './pack.logic.ts'
 
 export const PACK_BASE = () => packBase()
 /** A download that sends nothing for this long gives up as offline instead of freezing the bar. */
@@ -51,10 +51,5 @@ export async function downloadTown(onProgress: (f: number) => void): Promise<voi
   set(await readTown(fsPackStorage))
 }
 
-/** On every open: a newer pack downloads quietly and is read on the next open, never mid-ride. */
-export async function refreshTownQuietly(server: { version: number } | null): Promise<void> {
-  const installed = await installedPack(fsPackStorage)
-  if (packState(installed, server) !== 'update') return
-  const manifest = await checkUpdate(PACK_BASE(), deps())
-  if (manifest) await downloadPack(PACK_BASE(), { ...deps(), manifest })
-}
+/** On every open: a newer pack on the pack host downloads quietly and is read on the next open, never mid-ride. */
+export const refreshTownQuietly = () => refreshPack(deps(), PACK_BASE())

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apiBase, devHost, packBase } from '../src/lib/env.ts'
+import { apiBase, devHost, HOSTED, packBase, releaseUrl } from '../src/lib/env.ts'
 
 describe('devHost', () => {
   it("takes Expo's host address, else the browser's, else localhost", () => {
@@ -18,9 +18,17 @@ describe('apiBase', () => {
 })
 
 describe('packBase', () => {
-  it("points at the lucena folder of EXPO_PUBLIC_PACK_URL, else the pack server's port 4100", () => {
-    expect(packBase('https://static.example/packs/', 'x')).toBe('https://static.example/packs/lucena')
-    expect(packBase('', '192.168.1.5')).toBe('http://192.168.1.5:4100/lucena')
-    expect(packBase(undefined, 'localhost')).toBe('http://localhost:4100/lucena')
+  it("points at the lucena folder of EXPO_PUBLIC_PACK_URL, else the packs pushed to the GitHub repo", () => {
+    expect(packBase('https://static.example/packs/')).toBe('https://static.example/packs/lucena')
+    expect(packBase('http://192.168.1.5:4100')).toBe('http://192.168.1.5:4100/lucena')
+    expect(packBase(undefined)).toBe('https://raw.githubusercontent.com/KNales179/TodaGo-v2/main/packs/lucena')
+    expect(packBase('')).toBe(`${HOSTED}/packs/lucena`)
+  })
+})
+
+describe('releaseUrl', () => {
+  it('reads the latest-APK note from EXPO_PUBLIC_RELEASE_URL, else from the GitHub repo', () => {
+    expect(releaseUrl('https://static.example/android.json')).toBe('https://static.example/android.json')
+    expect(releaseUrl(undefined)).toBe(`${HOSTED}/release/android.json`)
   })
 })

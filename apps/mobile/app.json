@@ -46,6 +46,19 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "7cb80a23-c2e1-4ca4-8c06-53f8391f04f4"
+      }
+    },
+    "owner": "ibell",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/7cb80a23-c2e1-4ca4-8c06-53f8391f04f4",
+      "checkAutomatically": "NEVER"
     }
   }
 }

@@ -1,13 +1,5 @@
 // The town pack on the phone (spec §14): what to do on open, the first download, and reading the installed pack.
-import { downloadPack, installedPack, loadPack, readPackFile, type LoadedPack, type PackDeps, type PackManifest, type PackStorage, type Place, type Ring } from '@todago/core'
-
-export type PackState = 'missing' | 'ready' | 'update'
-
-/** What the open-time check found. Offline (no server answer) uses the installed pack as it is. */
-export function packState(installed: PackManifest | null, server: { version: number } | null): PackState {
-  if (!installed) return 'missing'
-  return server && server.version !== installed.version ? 'update' : 'ready'
-}
+import { checkUpdate, downloadPack, installedPack, loadPack, readPackFile, type LoadedPack, type PackDeps, type PackManifest, type PackStorage, type Place, type Ring } from '@todago/core'
 
 export class PackFailed extends Error {
   constructor(cause: unknown) {
@@ -25,6 +17,22 @@ export async function ensurePack(deps: PackDeps, base: string): Promise<PackMani
     return await downloadPack(base, deps)
   } catch (err) {
     throw new PackFailed(err)
+  }
+}
+
+/**
+ * On each open: a newer pack on the pack host downloads quietly and is read on the next open, never mid-ride. True
+ * when one was installed. Only the pack host is asked, so it works without the API; offline or current does nothing.
+ */
+export async function refreshPack(deps: PackDeps, base: string): Promise<boolean> {
+  try {
+    if (!(await installedPack(deps.storage))) return false
+    const manifest = await checkUpdate(base, deps)
+    if (!manifest) return false
+    await downloadPack(base, { ...deps, manifest })
+    return true
+  } catch {
+    return false
   }
 }
 

@@ -1,5 +1,6 @@
-// Where the API and the town pack live. EXPO_PUBLIC_* is inlined by Expo at bundle time; without them, both default to
-// the computer running Expo (the phone reaches it over Wi-Fi): the API on port 4000, the pack server on port 4100.
+// Where the API, the town pack and the latest-APK note live. EXPO_PUBLIC_* is inlined by Expo at bundle time. Without
+// them the API is the computer running Expo (port 4000), and the pack and the APK note come from the GitHub repo, so
+// every install (APK, Expo Go, browser) downloads the pack with nothing else running, like a hosted site.
 import Constants from 'expo-constants'
 
 /** The dev computer's address: Expo's host (native), else the page's host (web), else localhost. */
@@ -16,7 +17,15 @@ export function apiBase(fromEnv: string | undefined = process.env.EXPO_PUBLIC_AP
   return fromEnv ? trim(fromEnv) : `http://${host}:4000`
 }
 
-/** The town pack's folder: EXPO_PUBLIC_PACK_URL holds the packs (one folder per town). */
-export function packBase(fromEnv: string | undefined = process.env.EXPO_PUBLIC_PACK_URL, host: string = here()): string {
-  return `${fromEnv ? trim(fromEnv) : `http://${host}:4100`}/lucena`
+/** The repo's files as GitHub serves them (open to any app or page). A push publishes a new pack or APK note. */
+export const HOSTED = 'https://raw.githubusercontent.com/KNales179/TodaGo-v2/main'
+
+/** The town pack's folder: EXPO_PUBLIC_PACK_URL holds the packs (one folder per town), else the repo's packs/. */
+export function packBase(fromEnv: string | undefined = process.env.EXPO_PUBLIC_PACK_URL): string {
+  return `${fromEnv ? trim(fromEnv) : `${HOSTED}/packs`}/lucena`
+}
+
+/** The note naming the latest APK and its link (release/android.json in the repo). */
+export function releaseUrl(fromEnv: string | undefined = process.env.EXPO_PUBLIC_RELEASE_URL): string {
+  return fromEnv ? trim(fromEnv) : `${HOSTED}/release/android.json`
 }

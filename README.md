@@ -26,20 +26,33 @@ pnpm test        # every package's tests
 pnpm typecheck
 pnpm build
 pnpm dev         # run apps in watch mode
-pnpm packs:serve # serve the town pack on port 4100 (what phones download on first open)
+pnpm packs:serve # optional: serve your local, unpushed town pack on port 4100
 pnpm pack:map    # rebuild the map page and add it, with the fonts, to packs/lucena
 ```
 
 ### Testing the phone app locally
 
-1. `pnpm packs:serve` in one terminal.
-2. In another: `cd apps/mobile`, then `npx expo start --clear`. Always start Expo from `apps/mobile`, never from the repo root.
-3. Scan the QR code with Expo Go (phone and computer on the same Wi-Fi), or press `w` for the browser.
+1. `cd apps/mobile`, then `npx expo start --clear`. Always start Expo from `apps/mobile`, never from the repo root.
+2. Scan the QR code with Expo Go (phone and computer on the same Wi-Fi), or press `w` for the browser.
 
-The first open needs the internet: the app downloads Lucena (about 5 MB: the map, fonts, places, roads and fares) from
-the pack server and then works offline. In development the phone finds both the pack server (port 4100) and the API
-(port 4000) on the computer running Expo. To point elsewhere, set `EXPO_PUBLIC_PACK_URL` (the folder holding
-`lucena/`) and `EXPO_PUBLIC_API_URL` before starting Expo.
+The first open needs the internet: the app downloads Lucena (about 5 MB: the map, fonts, places, roads and fares) and
+then works offline. The download comes from this repo on GitHub (`packs/lucena`, served by raw.githubusercontent.com),
+so every install (the APK, Expo Go, the browser) gets it with nothing else running. To try a town pack you haven't
+pushed yet, run `pnpm packs:serve` and start Expo with `EXPO_PUBLIC_PACK_URL=http://<your computer's IP>:4100`.
+The API defaults to port 4000 on the computer running Expo; set `EXPO_PUBLIC_API_URL` to point elsewhere.
+
+### Updates
+
+The app checks for three kinds of update each time it opens, and stays quiet when offline:
+
+| What changed | How to publish it | What the phone does |
+| --- | --- | --- |
+| The town pack (`packs/lucena`) | commit and push | downloads it quietly; it shows on the next open |
+| App code, text, screens, pictures | `cd apps/mobile`, then `eas update --channel preview --message "what changed"` | downloads it and asks **Restart now / Later** (Later starts it on the next open) |
+| Native parts (a new native library or permission) | raise `"version"` in `apps/mobile/app.json`, run `eas build -p android --profile preview`, put the new version and the APK link in `release/android.json`, commit and push | shows **TODA-GO x.y.z is out** with a **Download** button |
+
+Code updates reach only APKs with the same `"version"` (the runtime version follows it), so an update that needs new
+native code never lands on an APK that can't run it. Code updates don't apply in Expo Go or the browser.
 
 The map is Sakto's: MapLibre GL JS drawing the pack's `map.pmtiles` inside a WebView (an iframe in the browser), with
 a **3D** button that tilts it. TODAs and fares from the server are saved on the phone, so they still show offline.

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ensurePack, PackFailed, packState, readTown } from '../src/lib/pack/pack.logic.ts'
+import { ensurePack, PackFailed, readTown } from '../src/lib/pack/pack.logic.ts'
 
 const DIR = join(__dirname, '../../../packs/lucena')
 const sha256Hex = async (b: Uint8Array) => createHash('sha256').update(b).digest('hex')
@@ -31,16 +31,6 @@ function packServer(failOn?: string) {
 }
 
 const manifest = JSON.parse(readFileSync(join(DIR, 'manifest.json'), 'utf8')) as PackManifest
-
-describe('packState', () => {
-  it('missing with no pack, update when the server has another version, else ready', () => {
-    expect(packState(null, { version: manifest.version })).toBe('missing')
-    expect(packState(null, null)).toBe('missing')
-    expect(packState(manifest, { version: manifest.version + 1 })).toBe('update')
-    expect(packState(manifest, { version: manifest.version })).toBe('ready')
-    expect(packState(manifest, null)).toBe('ready') // offline: use what we have
-  })
-})
 
 describe('ensurePack', () => {
   it('a download that drops halfway installs nothing, and a retry installs the whole pack', async () => {
@@ -170,5 +160,32 @@ describe('insecureWeb', () => {
     expect(insecureWeb('web', undefined)).toBe(true)
     expect(insecureWeb('web', { subtle: {} } as Crypto)).toBe(false)
     expect(insecureWeb('android', undefined)).toBe(false)
+  })
+})
+
+describe('refreshPack', () => {
+  it('fetches a newer pack from the pack host on its own, with no API involved', async () => {
+    const { refreshPack } = await import('../src/lib/pack/pack.logic.ts')
+    const storage = memory()
+    const old = { ...manifest, version: manifest.version - 1 }
+    await storage.write('live', 'manifest.json', new TextEncoder().encode(JSON.stringify(old)))
+    expect(await refreshPack({ storage, sha256Hex, fetchImpl: packServer() }, 'http://packs/lucena')).toBe(true)
+    expect((await installedPack(storage))!.version).toBe(manifest.version)
+  })
+
+  it('does nothing when the installed pack is current, none is installed yet, or the host is unreachable', async () => {
+    const { refreshPack } = await import('../src/lib/pack/pack.logic.ts')
+    const storage = memory()
+    expect(await refreshPack({ storage, sha256Hex, fetchImpl: packServer() }, 'http://packs/lucena')).toBe(false)
+    expect(await installedPack(storage)).toBeNull()
+    await ensurePack({ storage, sha256Hex, fetchImpl: packServer() }, 'http://packs/lucena')
+    let fetched = 0
+    const counting = (async (u: string | URL | Request) => (fetched++, packServer()(u))) as typeof fetch
+    expect(await refreshPack({ storage, sha256Hex, fetchImpl: counting }, 'http://packs/lucena')).toBe(false)
+    expect(fetched).toBe(1) // the manifest only
+    const offline = (async () => {
+      throw new TypeError('Network request failed')
+    }) as typeof fetch
+    expect(await refreshPack({ storage, sha256Hex, fetchImpl: offline }, 'http://packs/lucena')).toBe(false)
   })
 })

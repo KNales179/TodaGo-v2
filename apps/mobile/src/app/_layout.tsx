@@ -22,6 +22,7 @@ import { Intro } from '../features/intro/Intro.tsx'
 import { TourOverlay } from '../features/tour/TourOverlay.tsx'
 import { rootScreen, wakeStep } from '../features/intro/wake.logic.ts'
 import { PackDownload } from '../features/pack/PackDownload.tsx'
+import { UpdatePrompt } from '../features/updates/UpdatePrompt.tsx'
 import { watchSignOut } from '../lib/api/session.ts'
 import { queryClient, serverApi, session } from '../lib/app.ts'
 import { useDemo } from '../lib/demo/mode.ts'
@@ -61,7 +62,7 @@ export default function RootLayout() {
     })()
   }, [])
 
-  // Wake the server (Render's free tier sleeps), then check for a newer town pack. Always the real server, even
+  // Wake the server (Render's free tier sleeps), then refresh the saved admin data. Always the real server, even
   // while someone tries the demo meanwhile.
   useEffect(() => {
     let stop = false
@@ -72,8 +73,6 @@ export default function RootLayout() {
           setAnsweredAt(Date.now())
           setOnline(true)
           void refreshSavedData()
-          const sync = await serverApi.sync().catch(() => null)
-          void refreshTownQuietly(sync?.townPack ?? null).catch(() => undefined)
           return
         } catch {
           await new Promise((r) => setTimeout(r, HEALTH_RETRY_MS))
@@ -83,6 +82,11 @@ export default function RootLayout() {
     void ping()
     return () => void (stop = true)
   }, [])
+
+  // A newer town pack on the pack host (the GitHub repo) downloads quietly once one is installed; no API needed.
+  useEffect(() => {
+    if (boot?.hasTown) void refreshTownQuietly()
+  }, [boot?.hasTown])
 
   const step = wakeStep({ startedAt, answeredAt, introDoneAt }, now)
   useEffect(() => {
@@ -152,6 +156,7 @@ export default function RootLayout() {
             </LiveProvider>
           </QueryClientProvider>
         )}
+        <UpdatePrompt />
       </View>
     </SafeAreaProvider>
   )
